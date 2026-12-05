@@ -77,7 +77,7 @@
 
     /* Pada HP, Tablet, atau layar portrait/non-16:9: stage memenuhi layar penuh,
        sementara canvas tetap menjaga rasio 16:9 di tengah tanpa gepeng! */
-    @media (max-width: 1180px), (pointer: coarse), (max-aspect-ratio: 4 / 3) {
+    @media (max-width: 1180px), (pointer: coarse), (max-aspect-ratio: 4 / 3), (max-height: 620px) {
       #game-stage {
         width: 100%;
         height: 100%;
@@ -107,27 +107,41 @@
       touch-action: none;
     }
 
-    #orientation-banner {
-      display: none;
+    .portrait-rotate-pill {
+      display: inline-flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      width: 100%;
-      background: rgba(11, 22, 54, 0.95);
-      border: 2px solid var(--gold-top);
-      color: var(--white);
-      padding: 6px 12px;
-      border-radius: 14px;
+      justify-content: center;
+      gap: 6px;
+      background: rgba(14, 30, 72, 0.9);
+      border: 1.5px solid rgba(83, 240, 229, 0.65);
+      color: #BAE6FD;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-family: var(--font-display);
       font-size: 12px;
-      font-weight: 700;
-      margin-top: 8px;
-      box-shadow: 0 0 18px rgba(253, 224, 71, 0.25);
+      cursor: pointer;
+      box-shadow: 0 0 14px rgba(39, 184, 255, 0.25);
     }
 
-    @media (max-width: 680px) and (orientation: portrait) {
-      #orientation-banner.visible {
-        display: flex;
-      }
+    .portrait-rotate-pill:active {
+      transform: scale(0.96);
+    }
+
+    #portrait-rotate-note {
+      display: none;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #FDE047;
+      text-align: center;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(253, 224, 71, 0.55);
+      border-radius: 12px;
+      padding: 5px 12px;
+      max-width: 310px;
+    }
+
+    #portrait-rotate-note.visible {
+      display: block;
     }
 
     /* ==========================================================================
@@ -304,12 +318,12 @@
       border: 1.5px solid #7DD3FC;
       color: #FFFFFF;
       border-radius: 999px;
-      width: clamp(24px, 2.3vw, 32px);
-      height: clamp(24px, 2.3vw, 32px);
+      width: clamp(28px, 2.7vw, 38px);
+      height: clamp(28px, 2.7vw, 38px);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: clamp(12px, 1.15vw, 16px);
+      font-size: clamp(13px, 1.3vw, 18px);
       cursor: pointer;
       transition: transform 0.14s ease, background 0.14s ease;
     }
@@ -707,9 +721,32 @@
       gap: 12px;
     }
 
-    @media (max-width: 720px) {
+    @media (max-width: 559px), (max-width: 740px) and (orientation: portrait) {
       .grid-2, .grid-3 { grid-template-columns: 1fr; }
       .grid-5 { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    /* Kompak otomatis untuk HP Landscape (tinggi layar pendek 340px-540px) */
+    @media (max-height: 540px) and (orientation: landscape) {
+      .screen-overlay { padding: 6px 10px; }
+      .arcade-panel { padding: 10px 14px; max-height: 96%; border-radius: 18px; }
+      .panel-header { margin-bottom: 8px; padding-bottom: 6px; }
+      .panel-title { font-size: clamp(18px, 4.6dvh, 26px); }
+      .ribbon-tag { font-size: 13px !important; padding: 3px 14px !important; }
+      .peta-level-card { padding: 6px 10px 8px; margin-bottom: 8px; gap: 4px; }
+      .peta-organ-icon { font-size: 18px; }
+      .peta-disc { width: 28px; height: 28px; font-size: 13px; }
+      .grid-5 { gap: 8px; }
+      .level-card { min-height: 118px; padding: 8px 6px 9px; border-radius: 14px; }
+      .level-card-num { font-size: 28px; }
+      .info-card { padding: 9px 11px; border-radius: 14px; }
+      .info-card h4 { font-size: 14px; margin-bottom: 5px; padding: 3px 8px; }
+      .info-card p, .info-card li { font-size: 12px; line-height: 1.36; }
+      .arcade-btn { font-size: 14px; padding: 7px 14px; }
+      .arcade-btn.btn-sm { font-size: 12px; padding: 6px 11px; }
+      #lc-stars { font-size: 28px !important; margin: 2px 0 6px !important; }
+      #screen-gameover svg, #screen-victory svg { width: 74px; height: 66px; }
+      .bio-knowledge-card { padding: 10px 12px; margin: 6px 0 8px; grid-template-columns: 90px 1fr; gap: 10px; }
     }
 
     .info-card {
@@ -954,7 +991,7 @@
       transform: translateY(2px) scale(0.95);
     }
 
-    @media (max-width: 680px) {
+    @media (max-width: 680px) and (orientation: portrait) {
       .hud-top {
         gap: 5px;
       }
@@ -970,6 +1007,62 @@
       }
       .hud-hide-xs {
         display: none;
+      }
+    }
+
+    /* HP Landscape & Layar Pendek (<= 540px tinggi): HUD single-row super ringkas */
+    @media (max-height: 540px) and (orientation: landscape) {
+      #hud-layer {
+        padding: 4px 8px;
+      }
+      .hud-top {
+        flex-wrap: nowrap;
+        gap: 6px;
+      }
+      .hud-avatar-group {
+        padding: 2px 9px 2px 4px;
+        gap: 6px;
+      }
+      .hud-avatar-circle {
+        width: 30px;
+        height: 30px;
+      }
+      .hud-avatar-circle svg {
+        width: 18px;
+        height: 18px;
+      }
+      .hud-lv-pill {
+        font-size: 9px;
+        padding: 0 5px;
+        bottom: -4px;
+      }
+      .hud-bars-stack {
+        min-width: 72px;
+        gap: 3px;
+      }
+      .hp-bar-outer, .energy-bar-outer {
+        height: 7px;
+      }
+      .hud-center-pill {
+        padding: 2px 9px;
+        gap: 6px;
+      }
+      .hud-score-pill {
+        padding: 2px 9px !important;
+        font-size: 12px !important;
+      }
+      .hud-circle-btn {
+        width: 34px;
+        height: 34px;
+        font-size: 14px;
+      }
+      #boss-hud {
+        margin: 3px auto 0;
+        width: min(360px, 68%);
+        padding: 2px 12px 4px;
+      }
+      .boss-bar-outer {
+        height: 8px;
       }
     }
 
@@ -1037,6 +1130,34 @@
       transition: opacity 0.25s ease, transform 0.25s ease;
     }
 
+    /* Pada Landscape HP, Tablet, & PID dengan kontrol sentuh: Info Imun duduk manis di tengah bawah di antara joystick & tombol tembak */
+    #hud-layer.touch-landscape #live-immune-info {
+      max-width: clamp(240px, calc(100% - 310px), 560px);
+    }
+
+    @media (max-height: 540px) and (orientation: landscape) {
+      #live-immune-info {
+        padding: 4px 10px;
+        gap: 7px;
+        border-radius: 12px;
+      }
+      #hud-layer.touch-landscape #live-immune-info {
+        max-width: clamp(220px, calc(100% - 265px), 470px);
+      }
+      .info-badge-pill {
+        font-size: 9.5px;
+        padding: 1px 7px;
+      }
+      #trivia-text {
+        font-size: 10.5px !important;
+        line-height: 1.25 !important;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+    }
+
     #live-immune-info.flash {
       border-color: #FDE047;
       box-shadow: 0 0 24px rgba(253, 224, 71, 0.55);
@@ -1072,10 +1193,10 @@
 
     #joystick-zone {
       position: absolute;
-      left: clamp(12px, 3vw, 38px);
-      bottom: clamp(14px, 3vw, 38px);
-      width: clamp(104px, 14vw, 158px);
-      height: clamp(104px, 14vw, 158px);
+      left: clamp(8px, 2.2vw, 38px);
+      bottom: clamp(8px, 2.8dvh, 38px);
+      width: clamp(84px, min(13.5vw, 24dvh), 166px);
+      height: clamp(84px, min(13.5vw, 24dvh), 166px);
       border-radius: 50%;
       background: radial-gradient(circle, rgba(16, 38, 84, 0.78) 0%, rgba(6, 13, 33, 0.9) 100%);
       border: 2.5px solid #27B8FF;
@@ -1107,19 +1228,19 @@
 
     .right-touch-cluster {
       position: absolute;
-      right: clamp(12px, 3.2vw, 38px);
-      bottom: clamp(14px, 3.2vw, 38px);
+      right: clamp(8px, 2.4vw, 38px);
+      bottom: clamp(8px, 2.8dvh, 38px);
       display: flex;
       align-items: flex-end;
-      gap: clamp(10px, 1.5vw, 18px);
+      gap: clamp(8px, 1.4vw, 18px);
       pointer-events: none;
     }
 
     #autofire-btn {
       pointer-events: auto;
       touch-action: none;
-      width: clamp(58px, 7.5vw, 82px);
-      height: clamp(58px, 7.5vw, 82px);
+      width: clamp(50px, min(7.2vw, 15.5dvh), 88px);
+      height: clamp(50px, min(7.2vw, 15.5dvh), 88px);
       border-radius: 50%;
       background: radial-gradient(circle at 35% 30%, #38BDF8 0%, #1E3A8A 90%);
       border: 2.5px solid #BAE6FD;
@@ -1130,7 +1251,7 @@
       justify-content: center;
       color: #FFFFFF;
       font-family: var(--font-display);
-      font-size: clamp(10px, 1.1vw, 13px);
+      font-size: clamp(9.5px, 1.05vw, 13px);
       line-height: 1.1;
       cursor: pointer;
     }
@@ -1142,8 +1263,8 @@
     }
 
     #shoot-btn {
-      width: clamp(78px, 10.5vw, 118px);
-      height: clamp(78px, 10.5vw, 118px);
+      width: clamp(68px, min(10vw, 20.5dvh), 124px);
+      height: clamp(68px, min(10vw, 20.5dvh), 124px);
       border-radius: 50%;
       background: radial-gradient(circle at 35% 30%, #FDE047 0%, #F97316 55%, #DC2626 100%);
       border: 3.5px solid #FEF08A;
@@ -1157,7 +1278,7 @@
       color: var(--white);
       font-family: var(--font-display);
       font-weight: 700;
-      font-size: clamp(11.5px, 1.25vw, 16px);
+      font-size: clamp(10.5px, 1.2vw, 16px);
       text-shadow: 0 2px 2px rgba(0,0,0,0.65);
       cursor: pointer;
     }
@@ -1185,7 +1306,7 @@
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
     }
 
-    @media (max-width: 600px) {
+    @media (max-width: 559px), (max-width: 600px) and (orientation: portrait) {
       .bio-knowledge-card {
         grid-template-columns: 1fr;
         text-align: center;
@@ -1357,6 +1478,12 @@
 
           <div class="portrait-actions-panel">
             <button class="arcade-btn btn-orange portrait-mulai-btn" id="btn-play-portrait">▶ Mulai</button>
+
+            <button class="portrait-rotate-pill" id="btn-portrait-landscape" type="button">
+              <span>📱↔️</span>
+              <span>Buka Mode Landscape (16:9)</span>
+            </button>
+            <div id="portrait-rotate-note">Putar HP ke posisi mendatar (Landscape) untuk tampilan layar penuh!</div>
 
             <div class="portrait-nav-grid">
               <button class="portrait-nav-item" id="btn-how-to-play-portrait">
@@ -2246,6 +2373,7 @@
         syncTouchAndHudLayout();
       }
       window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 120));
 
       /* --------------------------------------------------------------------------
          GAME STATE, UPGRADES, & OBJECT POOLING
@@ -2435,16 +2563,27 @@
 
       function syncTouchAndHudLayout() {
         const showTouch = isTouchUIVisible();
+        const isPortraitOrNarrow = window.innerHeight >= window.innerWidth || window.innerWidth < 580;
+
         if (game.state === GAME_STATES.PLAYING && showTouch) {
           touchControls.classList.add('active');
         } else {
           touchControls.classList.remove('active');
         }
-        if (showTouch || window.innerWidth <= 1024) {
+
+        // Portrait / layar sempit: taruh Info Imun di atas agar tidak bertumpuk dengan Joystick/Tembak.
+        // Landscape (HP, Tablet, PID): taruh Info Imun rapi di tengah bawah di antara kontrol kiri & kanan.
+        if (showTouch && isPortraitOrNarrow) {
           hudLayer.classList.add('top-info-mode');
+          hudLayer.classList.remove('touch-landscape');
+        } else if (showTouch) {
+          hudLayer.classList.remove('top-info-mode');
+          hudLayer.classList.add('touch-landscape');
         } else {
           hudLayer.classList.remove('top-info-mode');
+          hudLayer.classList.remove('touch-landscape');
         }
+
         const touchBtn = document.getElementById('btn-settings-touch');
         if (touchBtn) {
           touchBtn.textContent = `📱 KONTROL SENTUH (HP/TAB/PID): ${game.touchPref}`;
@@ -4081,23 +4220,57 @@
         syncTouchAndHudLayout();
       });
 
-      function toggleFullscreenMode() {
+      function tryLockLandscape() {
+        if (window.screen && window.screen.orientation && typeof window.screen.orientation.lock === 'function') {
+          return window.screen.orientation.lock('landscape').catch(() => false);
+        }
+        return Promise.resolve(false);
+      }
+
+      function toggleFullscreenMode(preferLandscapeLock = false) {
         const docEl = document.documentElement;
         if (!document.fullscreenElement) {
-          if (docEl.requestFullscreen) docEl.requestFullscreen().catch(() => {});
+          if (docEl.requestFullscreen) {
+            return docEl.requestFullscreen()
+              .then(() => {
+                if (preferLandscapeLock || isTouchUIVisible()) return tryLockLandscape();
+                return true;
+              })
+              .catch(() => false);
+          }
+          return Promise.resolve(false);
         } else {
-          if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+          if (window.screen && window.screen.orientation && typeof window.screen.orientation.unlock === 'function') {
+            try { window.screen.orientation.unlock(); } catch {}
+          }
+          if (document.exitFullscreen) return document.exitFullscreen().catch(() => false);
+          return Promise.resolve(false);
         }
       }
+
       ['btn-menu-fullscreen', 'btn-menu-fullscreen-portrait', 'hud-fullscreen-btn'].forEach((id) => {
         const btn = document.getElementById(id);
         if (!btn) return;
         if (!document.fullscreenEnabled) {
           btn.style.display = 'none';
         } else {
-          btn.addEventListener('click', toggleFullscreenMode);
+          btn.addEventListener('click', () => toggleFullscreenMode(true));
         }
       });
+
+      const portraitLandBtn = document.getElementById('btn-portrait-landscape');
+      const portraitNote = document.getElementById('portrait-rotate-note');
+      if (portraitLandBtn) {
+        portraitLandBtn.addEventListener('click', () => {
+          sound.unlock();
+          toggleFullscreenMode(true).then((locked) => {
+            if (!locked && portraitNote) {
+              portraitNote.classList.add('visible');
+              setTimeout(() => portraitNote.classList.remove('visible'), 4000);
+            }
+          });
+        });
+      }
 
       document.getElementById('btn-reset-progress').addEventListener('click', () => {
         game.unlockedLevel = 1;
