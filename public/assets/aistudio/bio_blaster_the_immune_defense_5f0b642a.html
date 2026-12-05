@@ -241,63 +241,8 @@
     }
 
     /* ==========================================================================
-       MAIN MENU (NEON GAME UI KIT: TOP BAR + LEFT SIDEBAR + PETA LEVEL + TIPS)
+       MAIN MENU (SESUAI HALAMAN AWAL BIO BLASTER KEY ART)
        ========================================================================== */
-    #screen-menu {
-      flex-direction: column;
-      justify-content: space-between;
-      padding: clamp(10px, 1.6vw, 20px);
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      background:
-        radial-gradient(circle at 25% 30%, rgba(39, 184, 255, 0.18) 0%, transparent 45%),
-        radial-gradient(circle at 75% 70%, rgba(139, 92, 246, 0.22) 0%, transparent 50%),
-        rgba(6, 13, 33, 0.9);
-    }
-
-    .menu-topbar {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-      flex-shrink: 0;
-    }
-
-    .logo-brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .logo-text-group {
-      display: flex;
-      flex-direction: column;
-      line-height: 0.92;
-    }
-
-    .logo-bio {
-      font-family: var(--font-display);
-      font-size: clamp(22px, 2.8vw, 36px);
-      font-style: italic;
-      background: linear-gradient(180deg, #FFFBEB 10%, #4ADE80 55%, #16A34A 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 3px 0 #0F172A) drop-shadow(0 0 10px rgba(74, 222, 128, 0.5));
-    }
-
-    .logo-blaster {
-      font-family: var(--font-display);
-      font-size: clamp(22px, 2.8vw, 36px);
-      font-style: italic;
-      background: linear-gradient(180deg, #FEF08A 10%, #F59E0B 60%, #EA580C 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 3px 0 #0F172A) drop-shadow(0 0 12px rgba(245, 158, 11, 0.45));
-    }
-
     .currency-pill {
       display: inline-flex;
       align-items: center;
@@ -311,47 +256,320 @@
       box-shadow: 0 0 14px rgba(39, 184, 255, 0.28);
     }
 
-    .menu-grid {
-      width: 100%;
-      flex: 1;
-      display: grid;
-      grid-template-columns: clamp(205px, 21vw, 270px) 1fr;
-      gap: clamp(10px, 1.8vw, 22px);
-      align-items: stretch;
-      margin-top: 10px;
-      min-height: 0;
+    #screen-menu {
+      padding: 0;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(39, 184, 255, 0.14) 0%, transparent 60%),
+        #050B1C;
     }
 
-    .menu-sidebar {
-      padding: 12px;
+    /* Landscape / Widescreen 16:9 Key Art Stage (PC, PID, Tablet Landscape, HP Landscape) */
+    #menu-hero-frame {
+      position: relative;
+      width: min(100%, calc(100dvh * 16 / 9));
+      height: min(100%, calc(100vw * 9 / 16));
+      aspect-ratio: 16 / 9;
+      background: url('/assets/aistudio/Bio_Blaster__Immune_Cell_Adventure_62f08333.png') center / 100% 100% no-repeat;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    #menu-status-bar {
+      position: absolute;
+      top: 3.2%;
+      right: 9.2%;
+      z-index: 5;
       display: flex;
-      flex-direction: column;
+      align-items: center;
+      gap: clamp(5px, 0.7vw, 10px);
+      background: rgba(6, 13, 33, 0.76);
+      border: 1.5px solid rgba(56, 189, 248, 0.65);
+      border-radius: 999px;
+      padding: clamp(3px, 0.45vw, 6px) clamp(8px, 0.9vw, 14px);
+      backdrop-filter: blur(6px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    .menu-mini-stat {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-display);
+      font-size: clamp(11px, 1.25vw, 16px);
+      color: #FFFFFF;
+    }
+
+    .menu-mini-fs {
+      background: rgba(39, 184, 255, 0.22);
+      border: 1.5px solid #7DD3FC;
+      color: #FFFFFF;
+      border-radius: 999px;
+      width: clamp(24px, 2.3vw, 32px);
+      height: clamp(24px, 2.3vw, 32px);
+      display: inline-flex;
+      align-items: center;
       justify-content: center;
-      gap: 9px;
+      font-size: clamp(12px, 1.15vw, 16px);
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.14s ease;
     }
 
-    .menu-sidebar .arcade-btn {
-      justify-content: flex-start;
-      padding: 9px 14px;
-      font-size: clamp(13.5px, 1.35vw, 18px);
-      border-radius: 16px;
-      min-height: 44px;
+    .menu-mini-fs:hover {
+      transform: scale(1.08);
+      background: rgba(39, 184, 255, 0.45);
     }
 
-    .menu-right-col {
+    .hero-hotspot {
+      position: absolute;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+      outline: none;
+      transition: transform 0.14s ease, box-shadow 0.16s ease, filter 0.16s ease;
+    }
+
+    #btn-menu-sound {
+      top: 2.6%;
+      right: 1.7%;
+      width: 6.4%;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
       display: flex;
-      flex-direction: column;
-      gap: 12px;
-      min-height: 0;
+      align-items: center;
+      justify-content: center;
     }
 
-    /* Peta Level Card (Matching Neon UI Kit Top Right) */
-    .peta-level-card {
-      padding: 12px 16px 14px;
-      flex: 1.15;
+    #btn-menu-sound:hover, #btn-menu-sound:focus-visible {
+      transform: scale(1.07);
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.85), inset 0 0 10px rgba(255, 255, 255, 0.35);
+    }
+
+    #btn-menu-sound:active {
+      transform: scale(0.95);
+    }
+
+    .sound-muted-badge {
+      display: none;
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.78);
+      border: 2.5px solid #F05252;
+      color: #FFFFFF;
+      font-size: clamp(16px, 2.2vw, 30px);
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 16px rgba(240, 82, 82, 0.7);
+    }
+
+    .sound-muted-badge.muted {
       display: flex;
+    }
+
+    #btn-play {
+      left: 50%;
+      top: 59.2%;
+      transform: translateX(-50%);
+      width: 25.4%;
+      height: 12.6%;
+      border-radius: 999px;
+    }
+
+    #btn-play:hover, #btn-play:focus-visible {
+      transform: translateX(-50%) scale(1.045);
+      box-shadow: 0 0 30px rgba(253, 224, 71, 0.9), inset 0 0 18px rgba(255, 255, 255, 0.38);
+    }
+
+    #btn-play:active {
+      transform: translateX(-50%) scale(0.97);
+    }
+
+    .hero-nav-row {
+      position: absolute;
+      left: 27.2%;
+      width: 45.6%;
+      top: 75.2%;
+      height: 16%;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.6%;
+    }
+
+    .hero-circle-hotspot {
+      position: relative;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+      border-radius: 18px;
+      outline: none;
+      transition: transform 0.14s ease;
+    }
+
+    .hero-circle-hotspot::before {
+      content: '';
+      position: absolute;
+      top: 2%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 72%;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      transition: box-shadow 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .hero-circle-hotspot:hover, .hero-circle-hotspot:focus-visible {
+      transform: translateY(-4px) scale(1.06);
+    }
+
+    .hero-circle-hotspot:hover::before, .hero-circle-hotspot:focus-visible::before {
+      border-color: rgba(186, 230, 253, 0.9);
+      background: rgba(56, 189, 248, 0.14);
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.85);
+    }
+
+    .hero-circle-hotspot:active {
+      transform: translateY(1px) scale(0.95);
+    }
+
+    /* Portrait Mode Menu (HP Portrait & Tablet Portrait) */
+    #menu-portrait-shell {
+      display: none;
+      width: 100%;
+      height: 100%;
       flex-direction: column;
       justify-content: space-between;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background:
+        radial-gradient(circle at 50% 25%, rgba(39, 184, 255, 0.18) 0%, transparent 55%),
+        linear-gradient(180deg, #13081C 0%, #071026 52%, #050B1C 100%);
+    }
+
+    .portrait-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px 6px;
+      z-index: 4;
+    }
+
+    .portrait-art-banner {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      max-height: 44dvh;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .portrait-art-banner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      display: block;
+    }
+
+    /* Menutupi area tombol kecil bawaan PNG pada mode portrait agar diganti tombol jempol yang lega */
+    .portrait-art-fade {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to bottom,
+        rgba(6, 13, 33, 0) 0%,
+        rgba(6, 13, 33, 0) 48%,
+        rgba(6, 13, 33, 0.86) 66%,
+        #060D21 88%
+      );
+      pointer-events: none;
+    }
+
+    .portrait-actions-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 4px 16px 22px;
+      margin-top: -42px;
+      z-index: 3;
+    }
+
+    .portrait-mulai-btn {
+      width: min(290px, 84%);
+      min-height: 58px;
+      font-size: 24px;
+      letter-spacing: 0.8px;
+      box-shadow: 0 5px 0 #9A3412, 0 0 28px rgba(253, 224, 71, 0.65);
+    }
+
+    .portrait-nav-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px 14px;
+      width: 100%;
+      max-width: 390px;
+    }
+
+    .portrait-nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      background: transparent;
+      border: none;
+      color: #F8FAFC;
+      cursor: pointer;
+      width: 64px;
+    }
+
+    .portrait-nav-circle {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 28%, #60A5FA 0%, #1D4ED8 62%, #0F172A 100%);
+      border: 2.5px solid #BAE6FD;
+      box-shadow: 0 4px 0 #1E3A8A, 0 0 18px rgba(39, 184, 255, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      transition: transform 0.14s ease;
+    }
+
+    .portrait-nav-item:active .portrait-nav-circle {
+      transform: translateY(3px) scale(0.95);
+    }
+
+    .portrait-nav-item span {
+      font-family: var(--font-display);
+      font-size: 12px;
+      color: #E0F2FE;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
+    }
+
+    @media (max-aspect-ratio: 1 / 1) {
+      #menu-hero-frame {
+        display: none;
+      }
+      #menu-portrait-shell {
+        display: flex;
+      }
+    }
+
+    /* Peta Level Card (Ditampilkan di dalam Modal Pilih Level) */
+    .peta-level-card {
+      padding: 10px 14px 12px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
       overflow: hidden;
     }
 
@@ -361,8 +579,8 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 10px 8px 4px;
-      flex: 1;
+      padding: 6px 8px 2px;
+      overflow-x: auto;
     }
 
     .peta-wave-line {
@@ -386,7 +604,7 @@
       align-items: center;
       gap: 4px;
       cursor: pointer;
-      min-width: 56px;
+      min-width: 60px;
       transition: transform 0.15s ease;
     }
 
@@ -400,14 +618,14 @@
     }
 
     .peta-organ-icon {
-      font-size: clamp(22px, 2.8vw, 36px);
+      font-size: clamp(20px, 2.4vw, 30px);
       filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.6));
       line-height: 1;
     }
 
     .peta-disc {
-      width: clamp(36px, 3.8vw, 50px);
-      height: clamp(36px, 3.8vw, 50px);
+      width: clamp(34px, 3.4vw, 44px);
+      height: clamp(34px, 3.4vw, 44px);
       border-radius: 50%;
       background: radial-gradient(circle at 35% 30%, #38BDF8, #1D4ED8 85%);
       border: 3px solid #BAE6FD;
@@ -415,7 +633,7 @@
       align-items: center;
       justify-content: center;
       font-family: var(--font-display);
-      font-size: clamp(16px, 1.7vw, 22px);
+      font-size: clamp(15px, 1.5vw, 20px);
       color: #FFFFFF;
       box-shadow: 0 4px 0 #1E3A8A, 0 0 16px rgba(39, 184, 255, 0.7);
     }
@@ -427,99 +645,10 @@
     }
 
     .peta-stars {
-      font-size: clamp(11px, 1.1vw, 14px);
+      font-size: clamp(11px, 1.1vw, 13px);
       letter-spacing: 1px;
       color: #FDE047;
       text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
-    }
-
-    /* Bottom Menu Row: Quick Info & Tips Card (Matching Bottom Right of Neon UI Kit) */
-    .menu-bottom-row {
-      display: grid;
-      grid-template-columns: 1fr 1.15fr;
-      gap: 12px;
-      flex: 0.9;
-    }
-
-    .tips-card {
-      padding: 12px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      background:
-        radial-gradient(circle at 80% 50%, rgba(39, 184, 255, 0.22) 0%, transparent 55%),
-        linear-gradient(180deg, rgba(16, 32, 74, 0.94) 0%, rgba(8, 17, 42, 0.97) 100%);
-    }
-
-    /* Responsif HP Portrait, Tablet Portrait, & HP Landscape (tinggi pendek) */
-    @media (max-width: 860px) {
-      #screen-menu {
-        justify-content: flex-start;
-      }
-      .menu-grid {
-        grid-template-columns: 1fr;
-        flex: none;
-      }
-      .menu-sidebar {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 8px;
-        padding: 10px;
-      }
-      .menu-sidebar #btn-play {
-        grid-column: 1 / -1;
-        justify-content: center;
-        font-size: 18px;
-      }
-      .menu-sidebar .arcade-btn {
-        justify-content: center;
-        padding: 9px 10px;
-        font-size: 13.5px;
-      }
-      .menu-bottom-row {
-        grid-template-columns: 1fr;
-      }
-      .peta-nodes-wrap {
-        overflow-x: auto;
-        padding-bottom: 8px;
-      }
-    }
-
-    @media (max-height: 540px) {
-      #screen-menu {
-        justify-content: flex-start;
-        padding: 8px 12px;
-      }
-      .menu-grid {
-        grid-template-columns: 185px 1fr;
-        gap: 10px;
-        flex: none;
-      }
-      .menu-sidebar {
-        display: flex;
-        flex-direction: column;
-        padding: 8px;
-        gap: 6px;
-      }
-      .menu-sidebar .arcade-btn {
-        justify-content: flex-start;
-        min-height: 36px;
-        padding: 6px 10px;
-        font-size: 13px;
-      }
-      .peta-level-card {
-        padding: 8px 12px;
-      }
-    }
-
-    @media (max-width: 520px) {
-      .logo-brand .ribbon-tag {
-        display: none;
-      }
-      .peta-header-hint {
-        display: none;
-      }
     }
 
     /* ==========================================================================
@@ -1181,120 +1310,97 @@
       </div>
 
       <!-- ======================================================================
-           1. MAIN MENU SCREEN (NEON GAME UI KIT)
+           1. MAIN MENU SCREEN (SESUAI GAMBAR HALAMAN AWAL BIO BLASTER)
            ====================================================================== -->
       <div id="screen-menu" class="screen-overlay active">
-        <!-- Top Bar: Logo + Mata Uang Bio-Coin & DNA Gem + Fullscreen + Sound -->
-        <div class="menu-topbar">
-          <div class="logo-brand">
-            <svg width="44" height="44" viewBox="0 0 64 64" fill="none">
-              <circle cx="32" cy="32" r="28" fill="#0B1636" stroke="#27B8FF" stroke-width="3"/>
-              <path d="M20 18C26 24 38 24 44 18M20 46C26 40 38 40 44 46M22 28H42M22 36H42" stroke="#FDE047" stroke-width="3.5" stroke-linecap="round"/>
-              <circle cx="44" cy="20" r="7" fill="#4ADE80" stroke="#065F46" stroke-width="2"/>
-            </svg>
-            <div class="logo-text-group">
-              <span class="logo-bio">BIO</span>
-              <span class="logo-blaster">BLASTER</span>
-            </div>
-            <span class="ribbon-tag" style="margin-left:6px;font-size:12px;">THE IMMUNE DEFENSE</span>
+        <!-- Tampilan Landscape / Widescreen 16:9 (PC, PID, Tablet Landscape, HP Landscape) -->
+        <div id="menu-hero-frame">
+          <div id="menu-status-bar">
+            <span class="menu-mini-stat" title="Bio-Coin">🪙 <b id="menu-coins" style="color:#FDE047;">0</b></span>
+            <span class="menu-mini-stat" title="DNA Gem">💎 <b id="menu-gems" style="color:#C084FC;">0</b></span>
+            <button class="menu-mini-fs" id="btn-menu-fullscreen" title="Layar Penuh (Fullscreen)" aria-label="Layar Penuh">⛶</button>
           </div>
 
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <div class="currency-pill" title="Bio-Coin untuk Upgrade Senjata">
-              <span>🪙</span>
-              <span id="menu-coins" style="color:#FDE047;">0</span>
-            </div>
-            <div class="currency-pill" title="DNA Gem">
-              <span>💎</span>
-              <span id="menu-gems" style="color:#C084FC;">0</span>
-            </div>
-            <div class="currency-pill" title="Skor Tertinggi">
-              <span>🏆</span>
-              <span id="menu-highscore" style="color:#53F0E5;">0</span>
-            </div>
-            <button class="hud-circle-btn" id="btn-menu-fullscreen" title="Layar Penuh (Fullscreen)" aria-label="Layar Penuh">⛶</button>
-            <button class="hud-circle-btn" id="btn-menu-sound" title="Suara On/Off">🔊</button>
+          <button class="hero-hotspot" id="btn-menu-sound" title="Suara On/Off" aria-label="Suara">
+            <span class="sound-muted-badge" id="menu-sound-muted-badge">🔇</span>
+          </button>
+
+          <button class="hero-hotspot" id="btn-play" title="Mulai Petualangan" aria-label="Mulai"></button>
+
+          <div class="hero-nav-row">
+            <button class="hero-circle-hotspot" id="btn-how-to-play" title="Panduan & Materi Imun" aria-label="Panduan"></button>
+            <button class="hero-circle-hotspot" id="btn-level-select" title="Pilih Level" aria-label="Level"></button>
+            <button class="hero-circle-hotspot" id="btn-upgrade" title="Upgrade Senjata" aria-label="Upgrade"></button>
+            <button class="hero-circle-hotspot" id="btn-achievements" title="Pencapaian & Statistik" aria-label="Pencapaian"></button>
+            <button class="hero-circle-hotspot" id="btn-settings" title="Pengaturan" aria-label="Pengaturan"></button>
           </div>
         </div>
 
-        <div id="orientation-banner" class="visible">
-          <span>📱 Tip: Mode Landscape nyaman untuk bermain dua tangan!</span>
-          <button onclick="document.getElementById('orientation-banner').style.display='none'" style="background:none;border:none;color:#F8FAFC;font-weight:800;cursor:pointer;font-size:15px;">✕</button>
-        </div>
-
-        <!-- Grid Utama Menu: Kiri Sidebar Navigasi, Kanan Peta Level + Tips -->
-        <div class="menu-grid">
-          <div class="neon-card menu-sidebar">
-            <button class="arcade-btn btn-orange" id="btn-play">▶ Mulai</button>
-            <button class="arcade-btn btn-blue" id="btn-level-select">📍 Pilih Level</button>
-            <button class="arcade-btn btn-blue" id="btn-upgrade">⬆ Upgrade</button>
-            <button class="arcade-btn btn-blue" id="btn-science-guide">📖 Koleksi Imun</button>
-            <button class="arcade-btn btn-blue" id="btn-how-to-play">❓ Cara Main</button>
-            <button class="arcade-btn btn-blue btn-sm" id="btn-settings">⚙ Pengaturan</button>
+        <!-- Tampilan Portrait (HP Portrait & Tablet Portrait) -->
+        <div id="menu-portrait-shell">
+          <div class="portrait-topbar">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <div class="currency-pill"><span>🪙</span> <span id="menu-coins-portrait" style="color:#FDE047;">0</span></div>
+              <div class="currency-pill"><span>💎</span> <span id="menu-gems-portrait" style="color:#C084FC;">0</span></div>
+              <div class="currency-pill"><span>🏆</span> <span id="menu-highscore-portrait" style="color:#53F0E5;">0</span></div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button class="hud-circle-btn" id="btn-menu-fullscreen-portrait" title="Layar Penuh" aria-label="Layar Penuh">⛶</button>
+              <button class="hud-circle-btn" id="btn-menu-sound-portrait" title="Suara On/Off" aria-label="Suara">🔊</button>
+            </div>
           </div>
 
-          <div class="menu-right-col">
-            <!-- Peta Level Visual (5 Organ Pertahanan Tubuh) -->
-            <div class="neon-card peta-level-card">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                <span class="ribbon-tag">🗺️ Peta Level</span>
-                <span class="peta-header-hint" style="font-size:12px;font-weight:700;color:#BAE6FD;">Klik zona yang terbuka untuk langsung bermain</span>
-              </div>
-              <div class="peta-nodes-wrap" id="peta-nodes-container">
-                <div class="peta-wave-line"></div>
-                <!-- Diisi otomatis oleh JS -->
-              </div>
-            </div>
+          <div class="portrait-art-banner">
+            <img src="/assets/aistudio/Bio_Blaster__Immune_Cell_Adventure_62f08333.png" alt="Bio Blaster - Petualangan Sel Imun Melawan Virus dan Bakteri" />
+            <div class="portrait-art-fade"></div>
+          </div>
 
-            <!-- Baris Bawah: Info Karakter WBC-01 & Tips Sistem Kekebalan Tubuh -->
-            <div class="menu-bottom-row">
-              <div class="neon-card" style="padding:12px 16px;display:flex;flex-direction:column;justify-content:center;gap:6px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;">
-                  <span class="ribbon-tag" style="font-size:12px;">🔫 Status Senjata</span>
-                  <span style="font-family:var(--font-display);color:#4ADE80;font-size:14px;" id="menu-weapon-lv">Lv.1</span>
-                </div>
-                <p style="font-size:12.5px;color:#CBD5E1;line-height:1.45;">
-                  Kendalikan <b style="color:#53F0E5;">WBC-01</b> (Leukosit) melawan Virus, Bakteri & Parasit. Kumpulkan <b style="color:#FDE047;">Bio-Coin</b> untuk upgrade senjata!
-                </p>
-              </div>
+          <div class="portrait-actions-panel">
+            <button class="arcade-btn btn-orange portrait-mulai-btn" id="btn-play-portrait">▶ Mulai</button>
 
-              <div class="neon-card tips-card">
-                <div>
-                  <div style="display:inline-flex;align-items:center;gap:5px;font-family:var(--font-display);color:#FDE047;font-size:16px;margin-bottom:4px;">
-                    <span>💡</span> Tips Imun
-                  </div>
-                  <p style="font-size:12.5px;color:#E0F2FE;line-height:1.45;" id="menu-tip-text">
-                    Kalahkan virus dan bakteri untuk menjaga sistem kekebalan tubuh!
-                  </p>
-                </div>
-                <!-- Maskot WBC-01 dengan Kacamata Cyber Biru (Sesuai UI Kit & Asset Sheet) -->
-                <svg class="hero-float" width="84" height="84" viewBox="0 0 120 120" fill="none" style="flex-shrink:0;">
-                  <circle cx="60" cy="62" r="46" fill="#38BDF8" opacity="0.18"/>
-                  <ellipse cx="22" cy="64" rx="8" ry="7" fill="#DBEAFE" stroke="#1E3A8A" stroke-width="3.5"/>
-                  <ellipse cx="98" cy="54" rx="8" ry="7" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="3.5"/>
-                  <path d="M60 18C70 17 78 23 83 30C92 29 100 37 101 46C108 54 108 66 102 75C106 85 100 96 90 100C82 106 68 106 60 103C50 106 36 104 29 98C20 92 17 80 22 70C17 60 20 46 29 40C33 30 44 23 53 26C56 21 58 18 60 18Z" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="4"/>
-                  <!-- Kacamata Cyber Biru -->
-                  <rect x="34" y="42" width="52" height="22" rx="11" fill="#0284C7" stroke="#1E3A8A" stroke-width="3.5"/>
-                  <ellipse cx="48" cy="53" rx="6" ry="7" fill="#0F172A"/>
-                  <circle cx="50" cy="50" r="2.5" fill="#FFFFFF"/>
-                  <ellipse cx="72" cy="53" rx="6" ry="7" fill="#0F172A"/>
-                  <circle cx="74" cy="50" r="2.5" fill="#FFFFFF"/>
-                  <path d="M53 74Q60 82 67 74" stroke="#0F172A" stroke-width="3.5" stroke-linecap="round" fill="none"/>
-                </svg>
-              </div>
+            <div class="portrait-nav-grid">
+              <button class="portrait-nav-item" id="btn-how-to-play-portrait">
+                <div class="portrait-nav-circle">📖</div>
+                <span>Panduan</span>
+              </button>
+              <button class="portrait-nav-item" id="btn-level-select-portrait">
+                <div class="portrait-nav-circle">🎮</div>
+                <span>Level</span>
+              </button>
+              <button class="portrait-nav-item" id="btn-upgrade-portrait">
+                <div class="portrait-nav-circle">⬆️</div>
+                <span>Upgrade</span>
+              </button>
+              <button class="portrait-nav-item" id="btn-achievements-portrait">
+                <div class="portrait-nav-circle">🏆</div>
+                <span>Pencapaian</span>
+              </button>
+              <button class="portrait-nav-item" id="btn-settings-portrait">
+                <div class="portrait-nav-circle">⚙️</div>
+                <span>Pengaturan</span>
+              </button>
             </div>
           </div>
         </div>
       </div>
 
       <!-- ======================================================================
-           2. PEMILIHAN LEVEL MODAL
+           2. PEMILIHAN LEVEL & PETA LEVEL MODAL
            ====================================================================== -->
       <div id="screen-levels" class="screen-overlay">
         <div class="arcade-panel">
           <div class="panel-header">
-            <h2 class="panel-title">📍 PILIH LEVEL</h2>
+            <h2 class="panel-title">🎮 PILIH LEVEL</h2>
             <button class="arcade-btn btn-red btn-sm" data-close-modal>✕ TUTUP</button>
+          </div>
+          <div class="neon-card peta-level-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <span class="ribbon-tag" style="font-size:13px;">🗺️ Peta Pertahanan Tubuh</span>
+              <span style="font-size:11.5px;font-weight:700;color:#BAE6FD;">Pilih zona yang sudah terbuka</span>
+            </div>
+            <div class="peta-nodes-wrap" id="peta-nodes-container">
+              <div class="peta-wave-line"></div>
+            </div>
           </div>
           <div class="grid-5" id="level-select-grid"></div>
         </div>
@@ -1373,10 +1479,13 @@
            4. HOW TO PLAY MODAL
            ====================================================================== -->
       <div id="screen-howto" class="screen-overlay">
-        <div class="arcade-panel" style="max-width:760px;">
-          <div class="panel-header">
-            <h2 class="panel-title">❓ CARA BERMAIN</h2>
-            <button class="arcade-btn btn-red btn-sm" data-close-modal>✕ TUTUP</button>
+        <div class="arcade-panel" style="max-width:780px;">
+          <div class="panel-header" style="flex-wrap:wrap;">
+            <h2 class="panel-title">📖 PANDUAN BERMAIN</h2>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button class="arcade-btn btn-blue btn-sm" id="btn-switch-to-science">🧬 Materi Sistem Imun</button>
+              <button class="arcade-btn btn-red btn-sm" data-close-modal>✕ TUTUP</button>
+            </div>
           </div>
 
           <div class="grid-2" style="margin-bottom:14px;">
@@ -1445,9 +1554,12 @@
            ====================================================================== -->
       <div id="screen-science" class="screen-overlay">
         <div class="arcade-panel">
-          <div class="panel-header">
-            <h2 class="panel-title">📖 KOLEKSI & MATERI SISTEM IMUN</h2>
-            <button class="arcade-btn btn-red btn-sm" data-close-modal>✕ TUTUP</button>
+          <div class="panel-header" style="flex-wrap:wrap;">
+            <h2 class="panel-title">🧬 MATERI SISTEM IMUN</h2>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button class="arcade-btn btn-blue btn-sm" id="btn-switch-to-howto">❓ Cara Bermain</button>
+              <button class="arcade-btn btn-red btn-sm" data-close-modal>✕ TUTUP</button>
+            </div>
           </div>
 
           <div class="info-card" style="margin-bottom:12px;border-color:#FDE047;">
@@ -1473,6 +1585,36 @@
               <p><b>Antibodi</b> (imunoglobulin) berbentuk huruf <b>Y</b> dihasilkan oleh <b>limfosit B</b> untuk mengikat <b>antigen</b> spesifik pada patogen agar mudah dilumpuhkan.</p>
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- ======================================================================
+           5B. PENCAPAIAN & STATISTIK MODAL
+           ====================================================================== -->
+      <div id="screen-achievements" class="screen-overlay">
+        <div class="arcade-panel" style="max-width:780px;">
+          <div class="panel-header">
+            <h2 class="panel-title">🏆 PENCAPAIAN & STATISTIK</h2>
+            <button class="arcade-btn btn-red btn-sm" data-close-modal>✕ TUTUP</button>
+          </div>
+          <div class="grid-3" style="margin-bottom:14px;text-align:center;">
+            <div class="info-card">
+              <div style="font-size:24px;">🏆</div>
+              <div style="font-family:var(--font-display);font-size:22px;color:#FDE047;" id="ach-highscore">0</div>
+              <div style="font-size:12px;color:#94A3B8;">Skor Tertinggi</div>
+            </div>
+            <div class="info-card">
+              <div style="font-size:24px;">⭐</div>
+              <div style="font-family:var(--font-display);font-size:22px;color:#53F0E5;" id="ach-stars">0 / 15</div>
+              <div style="font-size:12px;color:#94A3B8;">Total Bintang Level</div>
+            </div>
+            <div class="info-card">
+              <div style="font-size:24px;">🦠</div>
+              <div style="font-family:var(--font-display);font-size:22px;color:#4ADE80;" id="ach-kills">0</div>
+              <div style="font-size:12px;color:#94A3B8;">Patogen Dilumpuhkan</div>
+            </div>
+          </div>
+          <div class="grid-2" id="achievements-grid"></div>
         </div>
       </div>
 
@@ -1676,7 +1818,8 @@
         GEMS: 'bioblaster_gems_v2',
         UPGRADES: 'bioblaster_upgrades_v2',
         SOUND_ENABLED: 'bioblaster_sound_v2',
-        TOUCH_PREF: 'bioblaster_touch_v2'
+        TOUCH_PREF: 'bioblaster_touch_v2',
+        LIFETIME_KILLS: 'bioblaster_lifetime_kills_v2'
       };
 
       const GAME_STATES = {
@@ -1947,6 +2090,7 @@
         UPGRADE: document.getElementById('screen-upgrade'),
         HOWTO: document.getElementById('screen-howto'),
         SCIENCE: document.getElementById('screen-science'),
+        ACHIEVEMENTS: document.getElementById('screen-achievements'),
         SETTINGS: document.getElementById('screen-settings'),
         PAUSED: document.getElementById('screen-pause'),
         LEVEL_COMPLETE: document.getElementById('screen-level-complete'),
@@ -2168,6 +2312,7 @@
         levelCoinsEarned: 0,
         levelKills: 0,
         totalKills: 0,
+        lifetimeKills: parseInt(localStorage.getItem(STORAGE_KEYS.LIFETIME_KILLS) || '0', 10),
         totalTime: 0,
         levelTime: 0,
         combo: 1,
@@ -2244,25 +2389,39 @@
         screens.UPGRADE.classList.remove('active');
         screens.HOWTO.classList.remove('active');
         screens.SCIENCE.classList.remove('active');
+        screens.ACHIEVEMENTS.classList.remove('active');
         screens.SETTINGS.classList.remove('active');
       }
 
       function isAnyModalOpen() {
-        return ['LEVELS', 'UPGRADE', 'HOWTO', 'SCIENCE', 'SETTINGS'].some((k) => screens[k].classList.contains('active'));
+        return ['LEVELS', 'UPGRADE', 'HOWTO', 'SCIENCE', 'ACHIEVEMENTS', 'SETTINGS'].some((k) => screens[k].classList.contains('active'));
       }
 
       function syncMenuMeta() {
-        document.getElementById('menu-highscore').textContent = game.highScore.toLocaleString('id-ID');
-        document.getElementById('menu-coins').textContent = game.coins.toLocaleString('id-ID');
-        document.getElementById('menu-gems').textContent = game.gems.toLocaleString('id-ID');
-        const avgLv = Math.floor((game.upgrades.dmg + game.upgrades.rate + game.upgrades.hp) / 3);
-        document.getElementById('menu-weapon-lv').textContent = `Lv.${avgLv}`;
+        const hsTxt = game.highScore.toLocaleString('id-ID');
+        const coinTxt = game.coins.toLocaleString('id-ID');
+        const gemTxt = game.gems.toLocaleString('id-ID');
+        const coinsEl = document.getElementById('menu-coins');
+        const gemsEl = document.getElementById('menu-gems');
+        if (coinsEl) coinsEl.textContent = coinTxt;
+        if (gemsEl) gemsEl.textContent = gemTxt;
+
+        const coinsPort = document.getElementById('menu-coins-portrait');
+        const gemsPort = document.getElementById('menu-gems-portrait');
+        const hsPort = document.getElementById('menu-highscore-portrait');
+        if (coinsPort) coinsPort.textContent = coinTxt;
+        if (gemsPort) gemsPort.textContent = gemTxt;
+        if (hsPort) hsPort.textContent = hsTxt;
+
         buildPetaLevel();
       }
 
       function syncSoundButtons() {
         const icon = sound.enabled ? '🔊' : '🔇';
-        document.getElementById('btn-menu-sound').textContent = icon;
+        const mutedBadge = document.getElementById('menu-sound-muted-badge');
+        if (mutedBadge) mutedBadge.classList.toggle('muted', !sound.enabled);
+        const portSound = document.getElementById('btn-menu-sound-portrait');
+        if (portSound) portSound.textContent = icon;
         document.getElementById('btn-pause-sound').innerHTML = `${icon} SUARA: ${sound.enabled ? 'ON' : 'OFF'}`;
         document.getElementById('btn-settings-sound').innerHTML = `${icon} EFEK SUARA: ${sound.enabled ? 'ON' : 'OFF'}`;
         document.getElementById('hud-sound-btn').textContent = icon;
@@ -2915,6 +3074,8 @@
               game.enemies.splice(j, 1);
               game.levelKills++;
               game.totalKills++;
+              game.lifetimeKills++;
+              localStorage.setItem(STORAGE_KEYS.LIFETIME_KILLS, String(game.lifetimeKills));
               registerWaveKill();
             }
           }
@@ -3033,6 +3194,8 @@
 
         game.levelKills++;
         game.totalKills++;
+        game.lifetimeKills++;
+        localStorage.setItem(STORAGE_KEYS.LIFETIME_KILLS, String(game.lifetimeKills));
         registerWaveKill();
       }
 
@@ -3800,23 +3963,95 @@
         syncMenuMeta();
       }
 
+      function renderAchievementsModal() {
+        const totalStars = Object.values(game.starsByLevel).reduce((acc, s) => acc + (Number(s) || 0), 0);
+        document.getElementById('ach-highscore').textContent = game.highScore.toLocaleString('id-ID');
+        document.getElementById('ach-stars').textContent = `${totalStars} / 15`;
+        document.getElementById('ach-kills').textContent = game.lifetimeKills.toLocaleString('id-ID');
+
+        const avgLv = Math.floor((game.upgrades.dmg + game.upgrades.rate + game.upgrades.hp) / 3);
+        const badges = [
+          { icon: '🩸', title: 'Penjaga Pembuluh Darah', desc: 'Selesaikan Level 1 (Bacterial Giant)', done: (game.starsByLevel[1] || 0) > 0 },
+          { icon: '🫁', title: 'Pemburu Virus', desc: 'Selesaikan Level 2 (Mutant Virus)', done: (game.starsByLevel[2] || 0) > 0 },
+          { icon: '🫧', title: 'Sahabat Makrofag', desc: 'Selesaikan Level 3 (Parasite King)', done: (game.starsByLevel[3] || 0) > 0 },
+          { icon: '🔱', title: 'Master Antibodi', desc: 'Selesaikan Level 4 (Virus Commander)', done: (game.starsByLevel[4] || 0) > 0 },
+          { icon: '👑', title: 'Immune Defender!', desc: 'Taklukkan Virus Overlord di Level 5', done: (game.starsByLevel[5] || 0) > 0 },
+          { icon: '⚡', title: 'Bio-Blaster Elite', desc: 'Upgrade senjata rata-rata minimal Lv.3 atau raih 10★', done: avgLv >= 3 || totalStars >= 10 }
+        ];
+
+        const grid = document.getElementById('achievements-grid');
+        grid.innerHTML = '';
+        badges.forEach((b) => {
+          const card = document.createElement('div');
+          card.className = 'info-card';
+          card.style.borderColor = b.done ? '#FDE047' : 'rgba(56, 189, 248, 0.3)';
+          card.style.opacity = b.done ? '1' : '0.62';
+          card.innerHTML = `
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div style="width:44px;height:44px;flex-shrink:0;border-radius:50%;background:${b.done ? 'rgba(253,224,71,0.22)' : 'rgba(15,23,42,0.85)'};border:2px solid ${b.done ? '#FDE047' : '#475569'};display:flex;align-items:center;justify-content:center;font-size:22px;">
+                ${b.icon}
+              </div>
+              <div style="text-align:left;">
+                <div style="font-family:var(--font-display);font-size:15px;color:${b.done ? '#FDE047' : '#CBD5E1'};">
+                  ${b.title} ${b.done ? '✅' : '🔒'}
+                </div>
+                <div style="font-size:12px;color:#94A3B8;">${b.desc}</div>
+              </div>
+            </div>
+          `;
+          grid.appendChild(card);
+        });
+      }
+
       /* --------------------------------------------------------------------------
          EVENT HANDLERS
          -------------------------------------------------------------------------- */
-      document.getElementById('btn-play').addEventListener('click', () => startGame(game.unlockedLevel, false));
-      document.getElementById('btn-level-select').addEventListener('click', () => {
+      function openPlay() { startGame(game.unlockedLevel, false); }
+      function openLevels() {
         sound.unlock();
+        buildPetaLevel();
         buildLevelSelectCards();
         screens.LEVELS.classList.add('active');
-      });
-      document.getElementById('btn-upgrade').addEventListener('click', () => {
+      }
+      function openUpgrade() {
         sound.unlock();
         renderUpgradeModal();
         screens.UPGRADE.classList.add('active');
+      }
+      function openPanduan() { sound.unlock(); screens.HOWTO.classList.add('active'); }
+      function openAchievements() {
+        sound.unlock();
+        renderAchievementsModal();
+        screens.ACHIEVEMENTS.classList.add('active');
+      }
+      function openSettings() { sound.unlock(); screens.SETTINGS.classList.add('active'); }
+
+      document.getElementById('btn-play').addEventListener('click', openPlay);
+      document.getElementById('btn-play-portrait').addEventListener('click', openPlay);
+
+      document.getElementById('btn-level-select').addEventListener('click', openLevels);
+      document.getElementById('btn-level-select-portrait').addEventListener('click', openLevels);
+
+      document.getElementById('btn-upgrade').addEventListener('click', openUpgrade);
+      document.getElementById('btn-upgrade-portrait').addEventListener('click', openUpgrade);
+
+      document.getElementById('btn-how-to-play').addEventListener('click', openPanduan);
+      document.getElementById('btn-how-to-play-portrait').addEventListener('click', openPanduan);
+
+      document.getElementById('btn-achievements').addEventListener('click', openAchievements);
+      document.getElementById('btn-achievements-portrait').addEventListener('click', openAchievements);
+
+      document.getElementById('btn-settings').addEventListener('click', openSettings);
+      document.getElementById('btn-settings-portrait').addEventListener('click', openSettings);
+
+      document.getElementById('btn-switch-to-science').addEventListener('click', () => {
+        screens.HOWTO.classList.remove('active');
+        screens.SCIENCE.classList.add('active');
       });
-      document.getElementById('btn-how-to-play').addEventListener('click', () => { sound.unlock(); screens.HOWTO.classList.add('active'); });
-      document.getElementById('btn-science-guide').addEventListener('click', () => { sound.unlock(); screens.SCIENCE.classList.add('active'); });
-      document.getElementById('btn-settings').addEventListener('click', () => { sound.unlock(); screens.SETTINGS.classList.add('active'); });
+      document.getElementById('btn-switch-to-howto').addEventListener('click', () => {
+        screens.SCIENCE.classList.remove('active');
+        screens.HOWTO.classList.add('active');
+      });
 
       document.getElementById('btn-upg-dmg').addEventListener('click', () => buyUpgrade('dmg'));
       document.getElementById('btn-upg-rate').addEventListener('click', () => buyUpgrade('rate'));
@@ -3826,7 +4061,7 @@
         btn.addEventListener('click', closeAllModals);
       });
 
-      ['btn-menu-sound', 'btn-pause-sound', 'hud-sound-btn', 'btn-settings-sound'].forEach((id) => {
+      ['btn-menu-sound', 'btn-menu-sound-portrait', 'btn-pause-sound', 'hud-sound-btn', 'btn-settings-sound'].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.addEventListener('click', () => { sound.toggle(); syncSoundButtons(); });
       });
@@ -3854,7 +4089,7 @@
           if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
         }
       }
-      ['btn-menu-fullscreen', 'hud-fullscreen-btn'].forEach((id) => {
+      ['btn-menu-fullscreen', 'btn-menu-fullscreen-portrait', 'hud-fullscreen-btn'].forEach((id) => {
         const btn = document.getElementById(id);
         if (!btn) return;
         if (!document.fullscreenEnabled) {
@@ -3869,9 +4104,11 @@
         game.starsByLevel = {};
         game.coins = 100;
         game.gems = 5;
+        game.lifetimeKills = 0;
         game.upgrades = { dmg: 1, rate: 1, hp: 1 };
         localStorage.setItem(STORAGE_KEYS.UNLOCKED_LEVEL, '1');
         localStorage.setItem(STORAGE_KEYS.STARS, '{}');
+        localStorage.setItem(STORAGE_KEYS.LIFETIME_KILLS, '0');
         saveCurrencies();
         syncMenuMeta();
         buildLevelSelectCards();
@@ -3898,16 +4135,6 @@
       document.getElementById('btn-go-menu').addEventListener('click', () => setGameState(GAME_STATES.MENU));
       document.getElementById('btn-play-again').addEventListener('click', () => startGame(1, false));
       document.getElementById('btn-vic-menu').addEventListener('click', () => setGameState(GAME_STATES.MENU));
-
-      // Rotasi tips di Menu Utama setiap 6 detik
-      let menuTipIdx = 0;
-      setInterval(() => {
-        if (game.state === GAME_STATES.MENU) {
-          menuTipIdx = (menuTipIdx + 1) % IMMUNE_FACTS.length;
-          const el = document.getElementById('menu-tip-text');
-          if (el) el.textContent = IMMUNE_FACTS[menuTipIdx].text;
-        }
-      }, 6000);
 
       /* --------------------------------------------------------------------------
          MAIN GAME LOOP
