@@ -23,6 +23,7 @@ export default function App() {
         title="Bio Blaster - The Immune Defense"
         className="w-full h-full border-0 block"
         allow="autoplay; fullscreen"
+        allowFullScreen
       />
     </div>
   );

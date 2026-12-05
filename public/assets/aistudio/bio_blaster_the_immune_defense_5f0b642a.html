@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>BIO BLASTER – THE IMMUNE DEFENSE</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,12 +33,15 @@
       padding: 0;
       user-select: none;
       -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
     }
 
     html, body {
       width: 100%;
       height: 100%;
+      height: 100dvh;
       overflow: hidden;
+      overscroll-behavior: none;
       background: #040917;
       color: var(--white);
       font-family: var(--font-body);
@@ -47,6 +50,9 @@
     #app-shell {
       position: fixed;
       inset: 0;
+      width: 100%;
+      height: 100dvh;
+      padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -58,8 +64,8 @@
 
     #game-stage {
       position: relative;
-      width: min(100vw, calc(100vh * 16 / 9));
-      height: min(100vh, calc(100vw * 9 / 16));
+      width: min(100%, calc(100dvh * 16 / 9));
+      height: min(100%, calc(100vw * 9 / 16));
       max-width: 100%;
       max-height: 100%;
       overflow: hidden;
@@ -69,40 +75,53 @@
       background: var(--bg-deep);
     }
 
-    @media (max-width: 900px) {
+    /* Pada HP, Tablet, atau layar portrait/non-16:9: stage memenuhi layar penuh,
+       sementara canvas tetap menjaga rasio 16:9 di tengah tanpa gepeng! */
+    @media (max-width: 1180px), (pointer: coarse), (max-aspect-ratio: 4 / 3) {
       #game-stage {
-        width: 100vw;
-        height: 100vh;
+        width: 100%;
+        height: 100%;
         border-radius: 0;
         border: none;
+        box-shadow: none;
       }
+    }
+
+    #canvas-wrap {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(16, 36, 82, 0.4) 0%, #040917 85%);
     }
 
     #gameCanvas {
       display: block;
-      width: 100%;
-      height: 100%;
+      width: min(100%, calc(100dvh * 16 / 9));
+      height: min(100%, calc(100vw * 9 / 16));
+      max-width: 100%;
+      max-height: 100%;
+      aspect-ratio: 16 / 9;
       touch-action: none;
     }
 
     #orientation-banner {
-      position: absolute;
-      top: 10px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 60;
       display: none;
       align-items: center;
+      justify-content: space-between;
       gap: 10px;
+      width: 100%;
       background: rgba(11, 22, 54, 0.95);
       border: 2px solid var(--gold-top);
       color: var(--white);
-      padding: 6px 14px;
-      border-radius: 999px;
+      padding: 6px 12px;
+      border-radius: 14px;
       font-size: 12px;
       font-weight: 700;
-      white-space: nowrap;
-      box-shadow: 0 0 18px rgba(253, 224, 71, 0.35);
+      margin-top: 8px;
+      box-shadow: 0 0 18px rgba(253, 224, 71, 0.25);
     }
 
     @media (max-width: 680px) and (orientation: portrait) {
@@ -227,7 +246,9 @@
     #screen-menu {
       flex-direction: column;
       justify-content: space-between;
-      padding: clamp(10px, 1.6vw, 18px);
+      padding: clamp(10px, 1.6vw, 20px);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       background:
         radial-gradient(circle at 25% 30%, rgba(39, 184, 255, 0.18) 0%, transparent 45%),
         radial-gradient(circle at 75% 70%, rgba(139, 92, 246, 0.22) 0%, transparent 50%),
@@ -241,12 +262,14 @@
       justify-content: space-between;
       gap: 10px;
       flex-wrap: wrap;
+      flex-shrink: 0;
     }
 
     .logo-brand {
       display: flex;
       align-items: center;
       gap: 10px;
+      flex-wrap: wrap;
     }
 
     .logo-text-group {
@@ -257,7 +280,7 @@
 
     .logo-bio {
       font-family: var(--font-display);
-      font-size: clamp(22px, 2.8vw, 34px);
+      font-size: clamp(22px, 2.8vw, 36px);
       font-style: italic;
       background: linear-gradient(180deg, #FFFBEB 10%, #4ADE80 55%, #16A34A 100%);
       -webkit-background-clip: text;
@@ -267,7 +290,7 @@
 
     .logo-blaster {
       font-family: var(--font-display);
-      font-size: clamp(22px, 2.8vw, 34px);
+      font-size: clamp(22px, 2.8vw, 36px);
       font-style: italic;
       background: linear-gradient(180deg, #FEF08A 10%, #F59E0B 60%, #EA580C 100%);
       -webkit-background-clip: text;
@@ -278,13 +301,13 @@
     .currency-pill {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       background: rgba(11, 22, 54, 0.92);
       border: 2px solid #27B8FF;
       border-radius: 999px;
-      padding: 4px 13px;
+      padding: 4px 12px;
       font-family: var(--font-display);
-      font-size: clamp(13px, 1.3vw, 16px);
+      font-size: clamp(12px, 1.3vw, 16px);
       box-shadow: 0 0 14px rgba(39, 184, 255, 0.28);
     }
 
@@ -292,18 +315,11 @@
       width: 100%;
       flex: 1;
       display: grid;
-      grid-template-columns: 240px 1fr;
-      gap: clamp(12px, 2vw, 22px);
+      grid-template-columns: clamp(205px, 21vw, 270px) 1fr;
+      gap: clamp(10px, 1.8vw, 22px);
       align-items: stretch;
       margin-top: 10px;
       min-height: 0;
-    }
-
-    @media (max-width: 780px) {
-      .menu-grid {
-        grid-template-columns: 1fr;
-        overflow-y: auto;
-      }
     }
 
     .menu-sidebar {
@@ -316,9 +332,10 @@
 
     .menu-sidebar .arcade-btn {
       justify-content: flex-start;
-      padding: 9px 16px;
-      font-size: clamp(14px, 1.4vw, 18px);
+      padding: 9px 14px;
+      font-size: clamp(13.5px, 1.35vw, 18px);
       border-radius: 16px;
+      min-height: 44px;
     }
 
     .menu-right-col {
@@ -369,6 +386,7 @@
       align-items: center;
       gap: 4px;
       cursor: pointer;
+      min-width: 56px;
       transition: transform 0.15s ease;
     }
 
@@ -382,14 +400,14 @@
     }
 
     .peta-organ-icon {
-      font-size: clamp(24px, 2.8vw, 36px);
+      font-size: clamp(22px, 2.8vw, 36px);
       filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.6));
       line-height: 1;
     }
 
     .peta-disc {
-      width: clamp(36px, 3.8vw, 48px);
-      height: clamp(36px, 3.8vw, 48px);
+      width: clamp(36px, 3.8vw, 50px);
+      height: clamp(36px, 3.8vw, 50px);
       border-radius: 50%;
       background: radial-gradient(circle at 35% 30%, #38BDF8, #1D4ED8 85%);
       border: 3px solid #BAE6FD;
@@ -423,12 +441,6 @@
       flex: 0.9;
     }
 
-    @media (max-width: 780px) {
-      .menu-bottom-row {
-        grid-template-columns: 1fr;
-      }
-    }
-
     .tips-card {
       padding: 12px 16px;
       display: flex;
@@ -440,6 +452,76 @@
         linear-gradient(180deg, rgba(16, 32, 74, 0.94) 0%, rgba(8, 17, 42, 0.97) 100%);
     }
 
+    /* Responsif HP Portrait, Tablet Portrait, & HP Landscape (tinggi pendek) */
+    @media (max-width: 860px) {
+      #screen-menu {
+        justify-content: flex-start;
+      }
+      .menu-grid {
+        grid-template-columns: 1fr;
+        flex: none;
+      }
+      .menu-sidebar {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+        padding: 10px;
+      }
+      .menu-sidebar #btn-play {
+        grid-column: 1 / -1;
+        justify-content: center;
+        font-size: 18px;
+      }
+      .menu-sidebar .arcade-btn {
+        justify-content: center;
+        padding: 9px 10px;
+        font-size: 13.5px;
+      }
+      .menu-bottom-row {
+        grid-template-columns: 1fr;
+      }
+      .peta-nodes-wrap {
+        overflow-x: auto;
+        padding-bottom: 8px;
+      }
+    }
+
+    @media (max-height: 540px) {
+      #screen-menu {
+        justify-content: flex-start;
+        padding: 8px 12px;
+      }
+      .menu-grid {
+        grid-template-columns: 185px 1fr;
+        gap: 10px;
+        flex: none;
+      }
+      .menu-sidebar {
+        display: flex;
+        flex-direction: column;
+        padding: 8px;
+        gap: 6px;
+      }
+      .menu-sidebar .arcade-btn {
+        justify-content: flex-start;
+        min-height: 36px;
+        padding: 6px 10px;
+        font-size: 13px;
+      }
+      .peta-level-card {
+        padding: 8px 12px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .logo-brand .ribbon-tag {
+        display: none;
+      }
+      .peta-header-hint {
+        display: none;
+      }
+    }
+
     /* ==========================================================================
        MODALS (PILIH LEVEL, UPGRADE SENJATA, KOLEKSI IMUN, CARA MAIN)
        ========================================================================== */
@@ -448,12 +530,13 @@
         radial-gradient(circle at 50% 0%, rgba(39, 184, 255, 0.18) 0%, transparent 60%),
         linear-gradient(180deg, rgba(15, 30, 70, 0.96) 0%, rgba(7, 15, 38, 0.98) 100%);
       border: 3px solid #27B8FF;
-      border-radius: 26px;
-      padding: clamp(14px, 2.2vw, 24px);
+      border-radius: 24px;
+      padding: clamp(12px, 2.2vw, 24px);
       width: 100%;
       max-width: 880px;
-      max-height: 92%;
+      max-height: 94%;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       box-shadow: 0 0 36px rgba(39, 184, 255, 0.35), 0 24px 60px rgba(0, 0, 0, 0.88);
     }
 
@@ -611,11 +694,17 @@
       display: none;
       flex-direction: column;
       justify-content: space-between;
-      padding: clamp(8px, 1.2vw, 12px);
+      padding: clamp(6px, 1.2vw, 14px);
     }
 
     #hud-layer.active {
       display: flex;
+    }
+
+    /* Pada HP, Tablet, dan PID (saat tombol sentuh aktif), taruh Info Imun rapi di atas di bawah HUD & Boss bar agar tidak menabrak Joystick/Shoot */
+    #hud-layer.top-info-mode {
+      justify-content: flex-start;
+      gap: 6px;
     }
 
     .hud-top {
@@ -623,7 +712,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      flex-wrap: nowrap;
+      flex-wrap: wrap;
     }
 
     /* Avatar + HP & Energy Bars (Top Left UI Kit) */
@@ -634,14 +723,14 @@
       background: rgba(10, 22, 52, 0.88);
       border: 2px solid #27B8FF;
       border-radius: 999px;
-      padding: 4px 14px 4px 6px;
+      padding: 4px 12px 4px 6px;
       box-shadow: 0 0 18px rgba(39, 184, 255, 0.32);
     }
 
     .hud-avatar-circle {
       position: relative;
-      width: 42px;
-      height: 42px;
+      width: clamp(34px, 3.6vw, 44px);
+      height: clamp(34px, 3.6vw, 44px);
       border-radius: 50%;
       background: radial-gradient(circle at 35% 30%, #38BDF8, #1E3A8A);
       border: 2.5px solid #BAE6FD;
@@ -670,7 +759,7 @@
       display: flex;
       flex-direction: column;
       gap: 4px;
-      min-width: clamp(95px, 12vw, 150px);
+      min-width: clamp(78px, 11vw, 150px);
     }
 
     .hp-bar-outer, .energy-bar-outer {
@@ -699,33 +788,60 @@
     .hud-center-pill {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       background: rgba(10, 22, 52, 0.88);
       border: 2px solid #27B8FF;
       border-radius: 999px;
-      padding: 4px 14px;
+      padding: 4px 12px;
       box-shadow: 0 0 16px rgba(39, 184, 255, 0.25);
+    }
+
+    .hud-right-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
     }
 
     .hud-circle-btn {
       pointer-events: auto;
-      width: 40px;
-      height: 40px;
+      width: clamp(38px, 3.6vw, 46px);
+      height: clamp(38px, 3.6vw, 46px);
       border-radius: 50%;
       background: radial-gradient(circle at 35% 30%, #38BDF8 0%, #1D4ED8 85%);
       border: 2.5px solid #BAE6FD;
       color: var(--white);
       font-family: var(--font-display);
-      font-size: 16px;
+      font-size: clamp(15px, 1.4vw, 18px);
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
+      flex-shrink: 0;
       box-shadow: 0 3px 0 #1E3A8A, 0 0 14px rgba(39, 184, 255, 0.45);
     }
 
     .hud-circle-btn:active {
       transform: translateY(2px) scale(0.95);
+    }
+
+    @media (max-width: 680px) {
+      .hud-top {
+        gap: 5px;
+      }
+      .hud-center-pill {
+        order: 3;
+        width: 100%;
+        justify-content: center;
+        padding: 3px 10px;
+      }
+      .hud-score-pill {
+        padding: 3px 9px !important;
+        font-size: 11.5px !important;
+      }
+      .hud-hide-xs {
+        display: none;
+      }
     }
 
     /* Boss Health Bar */
@@ -734,7 +850,7 @@
       flex-direction: column;
       align-items: center;
       margin: 6px auto 0;
-      width: min(440px, 84%);
+      width: min(440px, 90%);
       background: rgba(24, 12, 28, 0.9);
       border: 2.5px solid #F05252;
       border-radius: 999px;
@@ -769,7 +885,7 @@
     .hud-bottom-dock {
       display: flex;
       align-items: flex-end;
-      justify-content: space-between;
+      justify-content: center;
       gap: 10px;
       width: 100%;
       pointer-events: none;
@@ -777,13 +893,13 @@
 
     #live-immune-info {
       margin: 0 auto;
-      max-width: min(560px, 72vw);
+      max-width: min(560px, 94%);
       background:
         radial-gradient(circle at 12% 50%, rgba(39, 184, 255, 0.2) 0%, transparent 50%),
         rgba(9, 20, 48, 0.92);
       border: 2px solid #27B8FF;
       border-radius: 16px;
-      padding: 7px 14px;
+      padding: 6px 13px;
       display: flex;
       align-items: center;
       gap: 10px;
@@ -803,31 +919,15 @@
       background: linear-gradient(90deg, #6D28D9, #2563EB);
       color: #FEF08A;
       font-family: var(--font-display);
-      font-size: 11px;
+      font-size: 10.5px;
       padding: 2px 9px;
       border-radius: 999px;
       margin-bottom: 2px;
       border: 1px solid #93C5FD;
     }
 
-    /* Pada layar sentuh kecil, geser Info Imun ke atas (di bawah HUD) agar tidak bertabrakan dengan Joystick & Shoot */
-    @media (max-width: 959px), (pointer: coarse) {
-      #live-immune-info {
-        position: absolute;
-        top: 64px;
-        left: 50%;
-        transform: translateX(-50%);
-        width: min(92%, 520px);
-        max-width: 92%;
-        padding: 5px 12px;
-      }
-      #live-immune-info.flash {
-        transform: translateX(-50%) translateY(2px);
-      }
-    }
-
     /* ==========================================================================
-       TOUCH / VIRTUAL CONTROLS (SESUAI NEON GAME UI KIT)
+       TOUCH / VIRTUAL CONTROLS (HP, TABLET & PID / PAPAN INTERAKTIF DIGITAL)
        ========================================================================== */
     #touch-controls {
       position: absolute;
@@ -843,10 +943,10 @@
 
     #joystick-zone {
       position: absolute;
-      left: clamp(14px, 3vw, 32px);
-      bottom: clamp(14px, 3vw, 32px);
-      width: 126px;
-      height: 126px;
+      left: clamp(12px, 3vw, 38px);
+      bottom: clamp(14px, 3vw, 38px);
+      width: clamp(104px, 14vw, 158px);
+      height: clamp(104px, 14vw, 158px);
       border-radius: 50%;
       background: radial-gradient(circle, rgba(16, 38, 84, 0.78) 0%, rgba(6, 13, 33, 0.9) 100%);
       border: 2.5px solid #27B8FF;
@@ -866,8 +966,8 @@
     }
 
     #joystick-knob {
-      width: 52px;
-      height: 52px;
+      width: 44%;
+      height: 44%;
       border-radius: 50%;
       background: radial-gradient(circle at 35% 30%, #7DD3FC, #0284C7 85%);
       border: 2.5px solid #E0F2FE;
@@ -876,12 +976,45 @@
       pointer-events: none;
     }
 
-    #shoot-btn {
+    .right-touch-cluster {
       position: absolute;
-      right: clamp(16px, 3.5vw, 36px);
-      bottom: clamp(18px, 3.5vw, 36px);
-      width: 92px;
-      height: 92px;
+      right: clamp(12px, 3.2vw, 38px);
+      bottom: clamp(14px, 3.2vw, 38px);
+      display: flex;
+      align-items: flex-end;
+      gap: clamp(10px, 1.5vw, 18px);
+      pointer-events: none;
+    }
+
+    #autofire-btn {
+      pointer-events: auto;
+      touch-action: none;
+      width: clamp(58px, 7.5vw, 82px);
+      height: clamp(58px, 7.5vw, 82px);
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #38BDF8 0%, #1E3A8A 90%);
+      border: 2.5px solid #BAE6FD;
+      box-shadow: 0 4px 0 #0F172A, 0 0 18px rgba(39, 184, 255, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      font-family: var(--font-display);
+      font-size: clamp(10px, 1.1vw, 13px);
+      line-height: 1.1;
+      cursor: pointer;
+    }
+
+    #autofire-btn.on {
+      background: radial-gradient(circle at 35% 30%, #A3E635 0%, #15803D 85%);
+      border-color: #DCFCE7;
+      box-shadow: 0 4px 0 #14532D, 0 0 22px rgba(74, 222, 128, 0.75);
+    }
+
+    #shoot-btn {
+      width: clamp(78px, 10.5vw, 118px);
+      height: clamp(78px, 10.5vw, 118px);
       border-radius: 50%;
       background: radial-gradient(circle at 35% 30%, #FDE047 0%, #F97316 55%, #DC2626 100%);
       border: 3.5px solid #FEF08A;
@@ -895,19 +1028,14 @@
       color: var(--white);
       font-family: var(--font-display);
       font-weight: 700;
-      font-size: 14px;
+      font-size: clamp(11.5px, 1.25vw, 16px);
       text-shadow: 0 2px 2px rgba(0,0,0,0.65);
+      cursor: pointer;
     }
 
     #shoot-btn.pressed {
       transform: translateY(4px) scale(0.95);
       filter: brightness(1.15);
-    }
-
-    @media (hover: hover) and (pointer: fine) and (min-width: 960px) {
-      #touch-controls:not(.force-touch) {
-        display: none !important;
-      }
     }
 
     /* ==========================================================================
@@ -939,11 +1067,8 @@
 <body>
   <div id="app-shell">
     <div id="game-stage">
-      <canvas id="gameCanvas"></canvas>
-
-      <div id="orientation-banner" class="visible">
-        <span>📱 Putar HP ke mode Landscape untuk tampilan 16:9 terbaik!</span>
-        <button onclick="document.getElementById('orientation-banner').style.display='none'" style="background:none;border:none;color:#F8FAFC;font-weight:800;cursor:pointer;">✕</button>
+      <div id="canvas-wrap">
+        <canvas id="gameCanvas"></canvas>
       </div>
 
       <!-- ======================================================================
@@ -955,7 +1080,7 @@
             <!-- Kiri: Avatar WBC-01 + Lv + HP Bar & Energy/Wave Progress -->
             <div class="hud-avatar-group">
               <div class="hud-avatar-circle">
-                <svg width="26" height="26" viewBox="0 0 60 60" fill="none">
+                <svg width="24" height="24" viewBox="0 0 60 60" fill="none">
                   <circle cx="30" cy="30" r="22" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="4"/>
                   <rect x="16" y="19" width="28" height="11" rx="5.5" fill="#0EA5E9" stroke="#1E3A8A" stroke-width="2.5"/>
                   <circle cx="24" cy="24.5" r="2.2" fill="#FFFFFF"/>
@@ -979,23 +1104,24 @@
 
             <!-- Tengah: Nyawa (Hati), Senjata Aktif, Buff -->
             <div class="hud-center-pill">
-              <span id="hud-lives" style="font-size:15px;letter-spacing:1px;">❤️❤️❤️</span>
+              <span id="hud-lives" style="font-size:14px;letter-spacing:1px;">❤️❤️❤️</span>
               <span style="color:#38BDF8;font-family:var(--font-display);font-size:12px;" id="hud-weapon">BASIC</span>
               <span id="hud-buffs" style="font-size:11px;font-weight:800;color:#FDE047;"></span>
             </div>
 
-            <!-- Kanan: Skor, Bio-Coins, Combo, Sound & Pause -->
-            <div style="display:flex;align-items:center;gap:6px;">
-              <div class="currency-pill" style="padding:4px 11px;">
+            <!-- Kanan: Skor, Bio-Coins, Fullscreen, Sound & Pause -->
+            <div class="hud-right-group">
+              <div class="currency-pill hud-score-pill" style="padding:4px 11px;">
                 <span title="Skor">⭐</span>
                 <b id="hud-score" style="color:#FDE047;">0</b>
                 <span id="hud-combo-badge" style="display:none;background:#FDE047;color:#0F172A;padding:0 6px;border-radius:999px;font-size:11px;">x2</span>
-                <span style="color:#475569;">|</span>
+                <span class="hud-hide-xs" style="color:#475569;">|</span>
                 <span title="Bio-Coin">🪙</span>
                 <b id="hud-coins" style="color:#FFFFFF;">0</b>
-                <span style="color:#475569;font-size:11px;">|</span>
-                <span id="hud-timer" style="font-size:12px;color:#BAE6FD;">00:00</span>
+                <span class="hud-hide-xs" style="color:#475569;font-size:11px;">|</span>
+                <span class="hud-hide-xs" id="hud-timer" style="font-size:12px;color:#BAE6FD;">00:00</span>
               </div>
+              <button class="hud-circle-btn" id="hud-fullscreen-btn" title="Layar Penuh (Fullscreen)" aria-label="Layar Penuh">⛶</button>
               <button class="hud-circle-btn" id="hud-sound-btn" title="Suara On/Off" aria-label="Suara">🔊</button>
               <button class="hud-circle-btn" id="hud-pause-btn" title="Pause (P / ESC)" aria-label="Pause">⏸</button>
             </div>
@@ -1011,13 +1137,13 @@
           </div>
         </div>
 
-        <!-- Bawah: Info Sistem Kekebalan Tubuh Saat Game Berjalan -->
+        <!-- Bawah (atau Atas pada Layar Sentuh): Info Sistem Kekebalan Tubuh Saat Game Berjalan -->
         <div class="hud-bottom-dock">
           <div id="live-immune-info">
-            <div style="font-size:24px;line-height:1;flex-shrink:0;" id="live-info-icon">💡</div>
+            <div style="font-size:22px;line-height:1;flex-shrink:0;" id="live-info-icon">💡</div>
             <div style="text-align:left;min-width:0;">
               <div class="info-badge-pill" id="live-info-tag">INFO SISTEM IMUN</div>
-              <div style="font-size:clamp(11.5px, 1.15vw, 13.5px);font-weight:700;color:#E0F2FE;line-height:1.35;" id="trivia-text">
+              <div style="font-size:clamp(11px, 1.15vw, 13.5px);font-weight:700;color:#E0F2FE;line-height:1.35;" id="trivia-text">
                 Leukosit (Sel Darah Putih) berpatroli di pembuluh darah untuk melawan patogen.
               </div>
             </div>
@@ -1026,7 +1152,7 @@
       </div>
 
       <!-- ======================================================================
-           KONTROL SENTUH (VIRTUAL JOYSTICK & TOMBOL SHOOT NEON)
+           KONTROL SENTUH (HP, TABLET & PID / PAPAN INTERAKTIF DIGITAL)
            ====================================================================== -->
       <div id="touch-controls">
         <div id="joystick-zone" aria-label="Joystick Gerak">
@@ -1036,26 +1162,32 @@
           <span class="joy-arrow" style="right:9px;">▶</span>
           <div id="joystick-knob"></div>
         </div>
-        <button id="shoot-btn" aria-label="Tombol Tembak">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-            <circle cx="12" cy="12" r="8"></circle>
-            <line x1="12" y1="2" x2="12" y2="6"></line>
-            <line x1="12" y1="18" x2="12" y2="22"></line>
-            <line x1="2" y1="12" x2="6" y2="12"></line>
-            <line x1="18" y1="12" x2="22" y2="12"></line>
-          </svg>
-          <span>TEMBAK</span>
-        </button>
+        <div class="right-touch-cluster">
+          <button id="autofire-btn" aria-label="Tembak Otomatis" title="Tembak Otomatis (Cocok untuk HP/PID)">
+            <span style="font-size:16px;">🔥</span>
+            <span id="autofire-label">AUTO OFF</span>
+          </button>
+          <button id="shoot-btn" aria-label="Tombol Tembak">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <circle cx="12" cy="12" r="8"></circle>
+              <line x1="12" y1="2" x2="12" y2="6"></line>
+              <line x1="12" y1="18" x2="12" y2="22"></line>
+              <line x1="2" y1="12" x2="6" y2="12"></line>
+              <line x1="18" y1="12" x2="22" y2="12"></line>
+            </svg>
+            <span>TEMBAK</span>
+          </button>
+        </div>
       </div>
 
       <!-- ======================================================================
            1. MAIN MENU SCREEN (NEON GAME UI KIT)
            ====================================================================== -->
       <div id="screen-menu" class="screen-overlay active">
-        <!-- Top Bar: Logo + Mata Uang Bio-Coin & DNA Gem + Sound -->
+        <!-- Top Bar: Logo + Mata Uang Bio-Coin & DNA Gem + Fullscreen + Sound -->
         <div class="menu-topbar">
           <div class="logo-brand">
-            <svg width="48" height="48" viewBox="0 0 64 64" fill="none">
+            <svg width="44" height="44" viewBox="0 0 64 64" fill="none">
               <circle cx="32" cy="32" r="28" fill="#0B1636" stroke="#27B8FF" stroke-width="3"/>
               <path d="M20 18C26 24 38 24 44 18M20 46C26 40 38 40 44 46M22 28H42M22 36H42" stroke="#FDE047" stroke-width="3.5" stroke-linecap="round"/>
               <circle cx="44" cy="20" r="7" fill="#4ADE80" stroke="#065F46" stroke-width="2"/>
@@ -1080,8 +1212,14 @@
               <span>🏆</span>
               <span id="menu-highscore" style="color:#53F0E5;">0</span>
             </div>
+            <button class="hud-circle-btn" id="btn-menu-fullscreen" title="Layar Penuh (Fullscreen)" aria-label="Layar Penuh">⛶</button>
             <button class="hud-circle-btn" id="btn-menu-sound" title="Suara On/Off">🔊</button>
           </div>
+        </div>
+
+        <div id="orientation-banner" class="visible">
+          <span>📱 Tip: Mode Landscape nyaman untuk bermain dua tangan!</span>
+          <button onclick="document.getElementById('orientation-banner').style.display='none'" style="background:none;border:none;color:#F8FAFC;font-weight:800;cursor:pointer;font-size:15px;">✕</button>
         </div>
 
         <!-- Grid Utama Menu: Kiri Sidebar Navigasi, Kanan Peta Level + Tips -->
@@ -1098,9 +1236,9 @@
           <div class="menu-right-col">
             <!-- Peta Level Visual (5 Organ Pertahanan Tubuh) -->
             <div class="neon-card peta-level-card">
-              <div style="display:flex;align-items:center;justify-content:space-between;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
                 <span class="ribbon-tag">🗺️ Peta Level</span>
-                <span style="font-size:12px;font-weight:700;color:#BAE6FD;">Klik zona yang terbuka untuk langsung bermain</span>
+                <span class="peta-header-hint" style="font-size:12px;font-weight:700;color:#BAE6FD;">Klik zona yang terbuka untuk langsung bermain</span>
               </div>
               <div class="peta-nodes-wrap" id="peta-nodes-container">
                 <div class="peta-wave-line"></div>
@@ -1264,17 +1402,17 @@
             </div>
 
             <div class="info-card">
-              <h4>Kontrol HP / Sentuh</h4>
-              <div style="display:flex;flex-direction:column;gap:14px;justify-content:center;padding:8px 12px;">
-                <div style="display:flex;align-items:center;gap:14px;">
-                  <div style="width:48px;height:48px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#7DD3FC,#0284C7);border:3px solid #BAE6FD;display:flex;align-items:center;justify-content:center;">
-                    <div style="width:20px;height:20px;border-radius:50%;background:#38BDF8;border:2px solid #FFF;"></div>
+              <h4>Kontrol HP / Tablet / PID</h4>
+              <div style="display:flex;flex-direction:column;gap:11px;justify-content:center;padding:6px 10px;">
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <div style="width:42px;height:42px;flex-shrink:0;border-radius:50%;background:radial-gradient(circle at 35% 35%,#7DD3FC,#0284C7);border:3px solid #BAE6FD;display:flex;align-items:center;justify-content:center;">
+                    <div style="width:18px;height:18px;border-radius:50%;background:#38BDF8;border:2px solid #FFF;"></div>
                   </div>
-                  <span style="font-family:var(--font-display);font-size:15px;">Joystick Kiri (Gerak)</span>
+                  <span style="font-family:var(--font-display);font-size:14px;">Joystick Kiri / Geser Layar Langsung</span>
                 </div>
-                <div style="display:flex;align-items:center;gap:14px;">
-                  <div style="width:48px;height:48px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#FDE047,#EA580C);border:3px solid #FEF08A;display:flex;align-items:center;justify-content:center;color:#FFF;font-size:20px;">⊕</div>
-                  <span style="font-family:var(--font-display);font-size:15px;">Tombol Tembak Kanan</span>
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <div style="width:42px;height:42px;flex-shrink:0;border-radius:50%;background:radial-gradient(circle at 35% 35%,#FDE047,#EA580C);border:3px solid #FEF08A;display:flex;align-items:center;justify-content:center;color:#FFF;font-size:18px;">⊕</div>
+                  <span style="font-family:var(--font-display);font-size:14px;">Tombol Tembak / 🔥 AUTO Tembak</span>
                 </div>
               </div>
             </div>
@@ -1349,7 +1487,7 @@
           </div>
           <div style="display:flex;flex-direction:column;gap:12px;">
             <button class="arcade-btn btn-blue" id="btn-settings-sound">🔊 EFEK SUARA: ON</button>
-            <button class="arcade-btn btn-blue" id="btn-settings-touch">📱 TOMBOL SENTUH DI PC: OFF</button>
+            <button class="arcade-btn btn-blue" id="btn-settings-touch">📱 KONTROL SENTUH (HP/TAB/PID): AUTO</button>
             <button class="arcade-btn btn-red btn-sm" id="btn-reset-progress">🗑 RESET PROGRES SIMPANAN</button>
           </div>
         </div>
@@ -1537,7 +1675,8 @@
         COINS: 'bioblaster_coins_v2',
         GEMS: 'bioblaster_gems_v2',
         UPGRADES: 'bioblaster_upgrades_v2',
-        SOUND_ENABLED: 'bioblaster_sound_v2'
+        SOUND_ENABLED: 'bioblaster_sound_v2',
+        TOUCH_PREF: 'bioblaster_touch_v2'
       };
 
       const GAME_STATES = {
@@ -1824,7 +1963,10 @@
         joyY: 0,
         joyPointerId: null,
         touchShooting: false,
-        shootPointerId: null
+        shootPointerId: null,
+        canvasDragId: null,
+        canvasDragX: 0,
+        canvasDragY: 0
       };
 
       window.addEventListener('keydown', (e) => {
@@ -1854,22 +1996,26 @@
 
       const joystickZone = document.getElementById('joystick-zone');
       const joystickKnob = document.getElementById('joystick-knob');
-      const MAX_JOY_RADIUS = 40;
+
+      function getJoyRadius() {
+        return Math.max(28, (joystickZone.clientWidth || 120) * 0.34);
+      }
 
       function updateJoystickFromEvent(e) {
         const rect = joystickZone.getBoundingClientRect();
         const cx = rect.left + rect.width / 2;
         const cy = rect.top + rect.height / 2;
+        const maxR = getJoyRadius();
         let dx = e.clientX - cx;
         let dy = e.clientY - cy;
         const dist = Math.hypot(dx, dy);
-        if (dist > MAX_JOY_RADIUS) {
-          dx = (dx / dist) * MAX_JOY_RADIUS;
-          dy = (dy / dist) * MAX_JOY_RADIUS;
+        if (dist > maxR) {
+          dx = (dx / dist) * maxR;
+          dy = (dy / dist) * maxR;
         }
         joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-        input.joyX = dx / MAX_JOY_RADIUS;
-        input.joyY = dy / MAX_JOY_RADIUS;
+        input.joyX = dx / maxR;
+        input.joyY = dy / maxR;
       }
 
       function resetJoystick() {
@@ -1916,14 +2062,46 @@
       shootBtn.addEventListener('pointerup', releaseShoot);
       shootBtn.addEventListener('pointercancel', releaseShoot);
 
+      // Geser langsung di area kanvas (nyaman untuk PID smartboard, Tablet, dan HP)
+      canvas.addEventListener('pointerdown', (e) => {
+        if (game.state !== GAME_STATES.PLAYING) return;
+        if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+          e.preventDefault();
+          sound.unlock();
+          if (input.canvasDragId === null) {
+            input.canvasDragId = e.pointerId;
+            input.canvasDragX = e.clientX;
+            input.canvasDragY = e.clientY;
+            canvas.setPointerCapture(e.pointerId);
+          }
+        }
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (game.state !== GAME_STATES.PLAYING || e.pointerId !== input.canvasDragId) return;
+        e.preventDefault();
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const dx = (e.clientX - input.canvasDragX) * (LOGIC_W / rect.width);
+        const dy = (e.clientY - input.canvasDragY) * (LOGIC_H / rect.height);
+        input.canvasDragX = e.clientX;
+        input.canvasDragY = e.clientY;
+        player.x = Math.max(player.radius + 18, Math.min(LOGIC_W - player.radius - 18, player.x + dx));
+        player.y = Math.max(ARENA_TOP + player.radius + 8, Math.min(ARENA_BOTTOM - player.radius - 8, player.y + dy));
+      });
+      function endCanvasDrag(e) {
+        if (e.pointerId === input.canvasDragId) input.canvasDragId = null;
+      }
+      canvas.addEventListener('pointerup', endCanvasDrag);
+      canvas.addEventListener('pointercancel', endCanvasDrag);
+
       function resizeCanvas() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         canvas.width = LOGIC_W * dpr;
         canvas.height = LOGIC_H * dpr;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        syncTouchAndHudLayout();
       }
       window.addEventListener('resize', resizeCanvas);
-      resizeCanvas();
 
       /* --------------------------------------------------------------------------
          GAME STATE, UPGRADES, & OBJECT POOLING
@@ -2014,7 +2192,9 @@
         bgCellsFar: [],
         bgCellsNear: [],
         bgScroll: 0,
-        forceTouchUI: false
+        touchPref: localStorage.getItem(STORAGE_KEYS.TOUCH_PREF) || 'AUTO',
+        touchDetected: ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches),
+        autoFire: false
       };
 
       const player = {
@@ -2088,43 +2268,81 @@
         document.getElementById('hud-sound-btn').textContent = icon;
       }
 
+      function isTouchUIVisible() {
+        if (game.touchPref === 'ON') return true;
+        if (game.touchPref === 'OFF') return false;
+        return game.touchDetected;
+      }
+
+      function syncTouchAndHudLayout() {
+        const showTouch = isTouchUIVisible();
+        if (game.state === GAME_STATES.PLAYING && showTouch) {
+          touchControls.classList.add('active');
+        } else {
+          touchControls.classList.remove('active');
+        }
+        if (showTouch || window.innerWidth <= 1024) {
+          hudLayer.classList.add('top-info-mode');
+        } else {
+          hudLayer.classList.remove('top-info-mode');
+        }
+        const touchBtn = document.getElementById('btn-settings-touch');
+        if (touchBtn) {
+          touchBtn.textContent = `📱 KONTROL SENTUH (HP/TAB/PID): ${game.touchPref}`;
+        }
+        const autoBtn = document.getElementById('autofire-btn');
+        const autoLbl = document.getElementById('autofire-label');
+        if (autoBtn && autoLbl) {
+          autoBtn.classList.toggle('on', game.autoFire);
+          autoLbl.textContent = game.autoFire ? 'AUTO ON' : 'AUTO OFF';
+        }
+      }
+
+      // Deteksi otomatis sentuhan atau stylus pada PID / Tablet / HP saat pertama disentuh
+      window.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+          if (!game.touchDetected) {
+            game.touchDetected = true;
+            syncTouchAndHudLayout();
+          }
+        }
+      }, { passive: true });
+
       function setGameState(newState) {
         game.state = newState;
         hideAllScreens();
+        resetJoystick();
+        input.touchShooting = false;
+        input.shootPointerId = null;
+        input.canvasDragId = null;
+        shootBtn.classList.remove('pressed');
 
         if (newState === GAME_STATES.MENU) {
           hudLayer.classList.remove('active');
-          touchControls.classList.remove('active');
           syncMenuMeta();
           screens.MENU.classList.add('active');
         } else if (newState === GAME_STATES.PLAYING) {
           hudLayer.classList.add('active');
-          touchControls.classList.add('active');
-          if (game.forceTouchUI) touchControls.classList.add('force-touch');
-          else touchControls.classList.remove('force-touch');
         } else if (newState === GAME_STATES.PAUSED) {
           hudLayer.classList.add('active');
-          touchControls.classList.remove('active');
           screens.PAUSED.classList.add('active');
         } else if (newState === GAME_STATES.LEVEL_COMPLETE) {
           hudLayer.classList.remove('active');
-          touchControls.classList.remove('active');
           populateLevelCompleteScreen();
           screens.LEVEL_COMPLETE.classList.add('active');
         } else if (newState === GAME_STATES.GAME_OVER) {
           hudLayer.classList.remove('active');
-          touchControls.classList.remove('active');
           document.getElementById('go-score').textContent = game.score.toLocaleString('id-ID');
           document.getElementById('go-highscore').textContent = game.highScore.toLocaleString('id-ID');
           screens.GAME_OVER.classList.add('active');
         } else if (newState === GAME_STATES.VICTORY) {
           hudLayer.classList.remove('active');
-          touchControls.classList.remove('active');
           document.getElementById('vic-score').textContent = game.score.toLocaleString('id-ID');
           document.getElementById('vic-kills').textContent = game.totalKills;
           document.getElementById('vic-time').textContent = formatTime(game.totalTime);
           screens.VICTORY.classList.add('active');
         }
+        syncTouchAndHudLayout();
       }
 
       function addScore(points, popupX = null, popupY = null, color = '#FFD166') {
@@ -2543,9 +2761,9 @@
           if (game.lightningArcs[i].life <= 0) game.lightningArcs.splice(i, 1);
         }
 
-        // Shooting
+        // Shooting (Manual Space/Tombol Tembak atau Mode Auto-Tembak)
         if (player.fireCooldown > 0) player.fireCooldown -= dt;
-        if ((input.keys['Space'] || input.touchShooting) && player.fireCooldown <= 0) {
+        if ((input.keys['Space'] || input.touchShooting || game.autoFire) && player.fireCooldown <= 0) {
           firePlayerWeapon();
         }
 
@@ -3614,8 +3832,36 @@
       });
 
       document.getElementById('btn-settings-touch').addEventListener('click', () => {
-        game.forceTouchUI = !game.forceTouchUI;
-        document.getElementById('btn-settings-touch').textContent = `📱 TOMBOL SENTUH DI PC: ${game.forceTouchUI ? 'ON' : 'OFF'}`;
+        const order = ['AUTO', 'ON', 'OFF'];
+        const nextIdx = (order.indexOf(game.touchPref) + 1) % order.length;
+        game.touchPref = order[nextIdx];
+        localStorage.setItem(STORAGE_KEYS.TOUCH_PREF, game.touchPref);
+        syncTouchAndHudLayout();
+      });
+
+      document.getElementById('autofire-btn').addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        sound.unlock();
+        game.autoFire = !game.autoFire;
+        syncTouchAndHudLayout();
+      });
+
+      function toggleFullscreenMode() {
+        const docEl = document.documentElement;
+        if (!document.fullscreenElement) {
+          if (docEl.requestFullscreen) docEl.requestFullscreen().catch(() => {});
+        } else {
+          if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+        }
+      }
+      ['btn-menu-fullscreen', 'hud-fullscreen-btn'].forEach((id) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        if (!document.fullscreenEnabled) {
+          btn.style.display = 'none';
+        } else {
+          btn.addEventListener('click', toggleFullscreenMode);
+        }
       });
 
       document.getElementById('btn-reset-progress').addEventListener('click', () => {
@@ -3678,9 +3924,11 @@
       }
 
       function bootGame() {
+        resizeCanvas();
         syncMenuMeta();
         buildLevelSelectCards();
         syncSoundButtons();
+        syncTouchAndHudLayout();
         setGameState(GAME_STATES.MENU);
         requestAnimationFrame(gameLoop);
       }
