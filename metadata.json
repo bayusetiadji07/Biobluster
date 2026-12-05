@@ -1,0 +1,6 @@
+{
+  "name": "Bio Blaster - The Immune Defense",
+  "description": "Game Arcade 2D Edukasi IPA Kelas IX - Sistem Pertahanan Tubuh Manusia",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

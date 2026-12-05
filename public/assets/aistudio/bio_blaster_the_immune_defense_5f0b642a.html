@@ -1,0 +1,4083 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BIO BLASTER – THE IMMUNE DEFENSE</title>
+  <!-- Google Fonts dengan fallback sistem untuk tampilan kartun arcade yang tajam -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & BASE LAYOUT (16:9 RESPONSIVE ARCADE VIEWPORT)
+       ========================================================================== */
+    :root {
+      --deep-navy: #101B35;
+      --electric-blue: #27B8FF;
+      --cyan: #53F0E5;
+      --blood-red: #F05252;
+      --antibody-gold: #FFD166;
+      --white: #F8FAFC;
+      --purple: #9B72CF;
+      --font-display: 'Fredoka', system-ui, -apple-system, sans-serif;
+      --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #070D1C;
+      color: var(--white);
+      font-family: var(--font-body);
+    }
+
+    #app-shell {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #162447 0%, #070D1C 100%);
+    }
+
+    #game-stage {
+      position: relative;
+      width: min(100vw, calc(100vh * 16 / 9));
+      height: min(100vh, calc(100vw * 9 / 16));
+      max-width: 100%;
+      max-height: 100%;
+      overflow: hidden;
+      border-radius: 18px;
+      border: 2.5px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85), 0 0 32px rgba(39, 184, 255, 0.2);
+      background: var(--deep-navy);
+    }
+
+    @media (max-width: 900px) {
+      #game-stage {
+        width: 100vw;
+        height: 100vh;
+        border-radius: 0;
+        border: none;
+      }
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    #orientation-banner {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1.5px solid var(--antibody-gold);
+      color: var(--white);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 680px) and (orientation: portrait) {
+      #orientation-banner.visible {
+        display: flex;
+      }
+    }
+
+    .screen-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(12px, 2.5vw, 28px);
+      background: rgba(9, 16, 34, 0.82);
+      backdrop-filter: blur(6px);
+    }
+
+    .screen-overlay.active {
+      display: flex;
+    }
+
+    .arcade-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(16px, 1.8vw, 22px);
+      color: #FFFFFF;
+      letter-spacing: 0.8px;
+      padding: 12px 24px;
+      border-radius: 16px;
+      border: 2.5px solid #FFFFFF;
+      cursor: pointer;
+      text-shadow: 0 2px 0 rgba(15, 23, 42, 0.65);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .arcade-btn:hover {
+      transform: translateY(-2px) scale(1.02);
+      filter: brightness(1.08);
+    }
+
+    .arcade-btn:active {
+      transform: translateY(3px) scale(0.98);
+    }
+
+    .arcade-btn.btn-sm {
+      font-size: clamp(13px, 1.35vw, 16px);
+      padding: 9px 16px;
+    }
+
+    .btn-green {
+      background: linear-gradient(180deg, #4ADE80 0%, #16A34A 100%);
+      border-color: #DCFCE7;
+      box-shadow: 0 5px 0 #14532D, 0 10px 20px rgba(22, 163, 74, 0.45);
+    }
+
+    .btn-blue {
+      background: linear-gradient(180deg, #38BDF8 0%, #1D4ED8 100%);
+      border-color: #BAE6FD;
+      box-shadow: 0 5px 0 #1E3A8A, 0 10px 20px rgba(29, 78, 216, 0.45);
+    }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #FDE047 0%, #D97706 100%);
+      border-color: #FEF9C3;
+      color: #1E1B4B;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+      box-shadow: 0 5px 0 #78350F, 0 10px 20px rgba(217, 119, 6, 0.45);
+    }
+
+    .btn-red {
+      background: linear-gradient(180deg, #FB7185 0%, #DC2626 100%);
+      border-color: #FECDD3;
+      box-shadow: 0 5px 0 #7F1D1D, 0 10px 20px rgba(220, 38, 38, 0.45);
+    }
+
+    /* ==========================================================================
+       MAIN MENU STYLING (SESUAI PANEL 5 STORYBOARD)
+       ========================================================================== */
+    #screen-menu {
+      background:
+        radial-gradient(circle at 22% 55%, rgba(39, 184, 255, 0.24) 0%, transparent 45%),
+        radial-gradient(circle at 85% 22%, rgba(240, 82, 82, 0.35) 0%, transparent 42%),
+        radial-gradient(circle at 50% 45%, rgba(56, 22, 68, 0.86) 0%, rgba(11, 18, 40, 0.96) 100%);
+    }
+
+    .menu-layout {
+      width: 100%;
+      max-width: 1020px;
+      display: grid;
+      grid-template-columns: 0.95fr 1.15fr;
+      align-items: center;
+      gap: clamp(16px, 3vw, 40px);
+    }
+
+    @media (max-width: 720px) {
+      .menu-layout {
+        grid-template-columns: 1fr;
+        text-align: center;
+        gap: 10px;
+      }
+      .menu-hero-art {
+        max-width: 165px !important;
+        margin: 0 auto;
+      }
+    }
+
+    .game-logo-wrap {
+      text-align: center;
+      margin-bottom: 14px;
+      transform: rotate(-1.5deg);
+    }
+
+    .logo-badge {
+      display: inline-block;
+      background: rgba(16, 27, 53, 0.85);
+      border: 1.5px solid var(--cyan);
+      color: var(--cyan);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 14px;
+      border-radius: 999px;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    .logo-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 0.88;
+    }
+
+    .logo-word-bio {
+      font-family: var(--font-display);
+      font-size: clamp(44px, 6.2vw, 78px);
+      font-weight: 700;
+      font-style: italic;
+      background: linear-gradient(180deg, #FFFBEB 10%, #FDE047 50%, #F59E0B 95%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 0 #1E3A8A) drop-shadow(0 0 18px rgba(253, 224, 71, 0.45));
+      letter-spacing: 1px;
+    }
+
+    .logo-word-blaster {
+      font-family: var(--font-display);
+      font-size: clamp(40px, 5.8vw, 72px);
+      font-weight: 700;
+      font-style: italic;
+      background: linear-gradient(180deg, #BAE6FD 10%, #38BDF8 55%, #1D4ED8 95%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 5px 0 #0F172A) drop-shadow(0 0 20px rgba(56, 189, 248, 0.5));
+      letter-spacing: 1px;
+    }
+
+    .logo-ribbon {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 5px 24px;
+      background: linear-gradient(90deg, #0F172A 0%, #1E3A8A 50%, #0F172A 100%);
+      border: 2px solid #38BDF8;
+      border-radius: 999px;
+      font-family: var(--font-display);
+      font-size: clamp(13px, 1.75vw, 20px);
+      font-style: italic;
+      font-weight: 700;
+      color: #FFFFFF;
+      letter-spacing: 1.5px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
+    }
+
+    .menu-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      width: 100%;
+      max-width: 340px;
+      margin: 0 auto;
+    }
+
+    .menu-buttons .arcade-btn {
+      border-radius: 999px;
+      padding: 12px 24px;
+      font-size: clamp(16px, 1.6vw, 21px);
+    }
+
+    .menu-row-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .hero-float {
+      animation: heroBob 2.6s ease-in-out infinite;
+    }
+
+    @keyframes heroBob {
+      0%, 100% { transform: translateY(0px) rotate(-2deg); }
+      50% { transform: translateY(-12px) rotate(2deg); }
+    }
+
+    /* ==========================================================================
+       CARDS & MODALS (HOW TO PLAY, SCIENCE GUIDE, PILIH LEVEL, BIO KNOWLEDGE)
+       ========================================================================== */
+    .arcade-panel {
+      background: linear-gradient(180deg, rgba(24, 42, 82, 0.96) 0%, rgba(12, 22, 46, 0.98) 100%);
+      border: 3px solid var(--electric-blue);
+      border-radius: 26px;
+      padding: clamp(16px, 2.5vw, 26px);
+      width: 100%;
+      max-width: 900px;
+      max-height: 93%;
+      overflow-y: auto;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), inset 0 0 24px rgba(39, 184, 255, 0.18);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      border-bottom: 2px solid rgba(83, 240, 229, 0.25);
+      padding-bottom: 10px;
+    }
+
+    .panel-title {
+      font-family: var(--font-display);
+      font-size: clamp(24px, 3.2vw, 36px);
+      font-style: italic;
+      background: linear-gradient(180deg, #FFFBEB 15%, #FDE047 60%, #F59E0B 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 3px 0 #1E3A8A);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .grid-5 {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 720px) {
+      .grid-2, .grid-3 {
+        grid-template-columns: 1fr;
+      }
+      .grid-5 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .info-card {
+      background: rgba(15, 28, 58, 0.85);
+      border: 2px solid rgba(56, 189, 248, 0.45);
+      border-radius: 18px;
+      padding: 14px;
+    }
+
+    .info-card h4 {
+      font-family: var(--font-display);
+      color: #FDE047;
+      font-size: 18px;
+      margin-bottom: 10px;
+      text-align: center;
+      background: rgba(30, 58, 138, 0.65);
+      padding: 5px 12px;
+      border-radius: 10px;
+    }
+
+    .info-card p, .info-card li {
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: #E2E8F0;
+    }
+
+    .kbd-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 32px;
+      height: 30px;
+      background: linear-gradient(180deg, #F8FAFC 0%, #CBD5E1 100%);
+      border: 2px solid #475569;
+      border-bottom-width: 4px;
+      border-radius: 8px;
+      padding: 2px 9px;
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      color: #0F172A;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.35);
+    }
+
+    /* Level Select Vertical Cards (Panel 7 Storyboard) */
+    .level-card {
+      position: relative;
+      border: 2.5px solid rgba(148, 163, 184, 0.45);
+      border-radius: 20px;
+      padding: 14px 10px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 225px;
+      overflow: hidden;
+    }
+
+    .level-card:hover, .level-card.featured {
+      transform: translateY(-5px) scale(1.02);
+      border-color: #FDE047;
+      box-shadow: 0 0 26px rgba(253, 224, 71, 0.65), inset 0 0 18px rgba(253, 224, 71, 0.25);
+    }
+
+    .level-card-num {
+      font-family: var(--font-display);
+      font-size: 46px;
+      font-weight: 700;
+      line-height: 1;
+      color: #FFFFFF;
+      text-shadow: 0 4px 0 rgba(15, 23, 42, 0.75);
+      margin: 4px 0;
+    }
+
+    .level-card.featured .level-card-num {
+      color: #FDE047;
+    }
+
+    /* ==========================================================================
+       IN-GAME HUD (SESUAI PANEL 8 & 9 STORYBOARD)
+       ========================================================================== */
+    #hud-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(8px, 1.3vw, 14px);
+    }
+
+    #hud-layer.active {
+      display: flex;
+    }
+
+    .hud-top {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(12, 22, 46, 0.86);
+      border: 2px solid rgba(56, 189, 248, 0.55);
+      border-radius: 999px;
+      padding: 5px 14px;
+      backdrop-filter: blur(4px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
+
+    .hud-lv-badge {
+      background: linear-gradient(180deg, #38BDF8 0%, #0284C7 100%);
+      color: #091022;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(13px, 1.3vw, 16px);
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    .hud-score-inline {
+      font-family: var(--font-display);
+      font-size: clamp(14px, 1.45vw, 18px);
+      color: #FFFFFF;
+    }
+
+    .hud-center-vitals {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: rgba(12, 22, 46, 0.84);
+      border: 2px solid rgba(240, 82, 82, 0.55);
+      border-radius: 18px;
+      padding: 4px 14px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
+
+    .hp-bar-outer {
+      width: clamp(105px, 13vw, 160px);
+      height: 10px;
+      background: rgba(9, 16, 34, 0.95);
+      border: 1.5px solid rgba(248, 250, 252, 0.45);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .hp-bar-inner {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #4ADE80 0%, #27B8FF 100%);
+      border-radius: 999px;
+      transition: width 0.15s ease, background 0.2s ease;
+    }
+
+    .progress-bar-outer {
+      width: clamp(70px, 9vw, 110px);
+      height: 8px;
+      background: rgba(9, 16, 34, 0.9);
+      border: 1px solid rgba(83, 240, 229, 0.45);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar-inner {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--electric-blue), var(--antibody-gold));
+      transition: width 0.2s ease;
+    }
+
+    .hud-circle-btn {
+      pointer-events: auto;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #60A5FA 0%, #1D4ED8 85%);
+      border: 2.5px solid #BAE6FD;
+      color: var(--white);
+      font-family: var(--font-display);
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #1E3A8A, 0 6px 14px rgba(0, 0, 0, 0.5);
+    }
+
+    .hud-circle-btn:active {
+      transform: translateY(2px) scale(0.95);
+    }
+
+    /* Boss Health Bar (Panel 9 Storyboard) */
+    #boss-hud {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      margin: 6px auto 0;
+      width: min(460px, 84%);
+      background: rgba(24, 12, 28, 0.88);
+      border: 2px solid #FCA5A5;
+      border-radius: 999px;
+      padding: 5px 16px 7px;
+      box-shadow: 0 0 24px rgba(240, 82, 82, 0.55);
+    }
+
+    #boss-hud.active {
+      display: flex;
+    }
+
+    .boss-bar-outer {
+      width: 100%;
+      height: 13px;
+      background: #1E1B2E;
+      border: 2px solid #F8FAFC;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 3px;
+    }
+
+    .boss-bar-inner {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #EF4444 0%, #DC2626 60%, #F97316 100%);
+      transition: width 0.1s linear;
+    }
+
+    /* ==========================================================================
+       TOUCH / VIRTUAL CONTROLS (POINTER EVENTS UNTUK MOBILE & TABLET)
+       ========================================================================== */
+    #touch-controls {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      display: none;
+    }
+
+    #touch-controls.active {
+      display: block;
+    }
+
+    #joystick-zone {
+      position: absolute;
+      left: clamp(14px, 3vw, 34px);
+      bottom: clamp(14px, 3vw, 34px);
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(39, 184, 255, 0.16) 0%, rgba(16, 27, 53, 0.55) 100%);
+      border: 2.5px solid rgba(83, 240, 229, 0.45);
+      pointer-events: auto;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #joystick-knob {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #7DD3FC, #0284C7);
+      border: 2.5px solid #F8FAFC;
+      box-shadow: 0 4px 14px rgba(39, 184, 255, 0.65);
+      transform: translate(0px, 0px);
+      pointer-events: none;
+    }
+
+    #shoot-btn {
+      position: absolute;
+      right: clamp(18px, 3.5vw, 40px);
+      bottom: clamp(20px, 3.5vw, 40px);
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #FB7185 0%, #E11D48 75%, #9F1239 100%);
+      border: 3.5px solid #FECDD3;
+      box-shadow: 0 6px 0 #881337, 0 0 24px rgba(240, 82, 82, 0.55);
+      pointer-events: auto;
+      touch-action: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--white);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.5px;
+    }
+
+    #shoot-btn.pressed {
+      transform: translateY(4px) scale(0.95);
+      filter: brightness(1.15);
+    }
+
+    /* Sembunyikan kontrol sentuh di desktop murni kecuali layar sentuh atau diaktifkan */
+    @media (hover: hover) and (pointer: fine) and (min-width: 960px) {
+      #touch-controls:not(.force-touch) {
+        display: none !important;
+      }
+    }
+
+    /* ==========================================================================
+       BIO KNOWLEDGE BOX (KARTU PUTIH BERSIH SESUAI PANEL 10 STORYBOARD)
+       ========================================================================== */
+    .bio-knowledge-card {
+      background: #F8FAFC;
+      color: #0F172A;
+      border: 3.5px solid #38BDF8;
+      border-radius: 22px;
+      padding: 18px;
+      margin: 10px 0 16px;
+      display: grid;
+      grid-template-columns: 145px 1fr;
+      gap: 16px;
+      align-items: center;
+      text-align: left;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    @media (max-width: 600px) {
+      .bio-knowledge-card {
+        grid-template-columns: 1fr;
+        text-align: center;
+      }
+    }
+
+    .bio-tag {
+      display: inline-block;
+      background: #0284C7;
+      color: #FFFFFF;
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 12px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <div id="game-stage">
+      <!-- HTML5 Canvas Utama -->
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Peringatan Orientasi Landscape untuk Smartphone Portrait -->
+      <div id="orientation-banner" class="visible">
+        <span>📱 Putar HP ke mode Landscape untuk tampilan 16:9 terbaik!</span>
+        <button onclick="document.getElementById('orientation-banner').style.display='none'" style="background:none;border:none;color:#F8FAFC;font-weight:800;cursor:pointer;">✕</button>
+      </div>
+
+      <!-- ======================================================================
+           IN-GAME HUD (SESUAI PANEL 8 & 9 STORYBOARD)
+           ====================================================================== -->
+      <div id="hud-layer">
+        <div>
+          <div class="hud-top">
+            <!-- Kiri: Lv. X, Score, Progress Wave -->
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <div class="hud-pill">
+                <span class="hud-lv-badge" id="hud-level-badge">Lv. 1</span>
+                <span class="hud-score-inline">Score: <b id="hud-score" style="color:#FDE047;">0</b></span>
+                <span id="hud-combo-badge" style="display:none;background:#FDE047;color:#101B35;font-family:var(--font-display);font-weight:700;padding:1px 7px;border-radius:999px;font-size:12px;">
+                  x2
+                </span>
+              </div>
+              <div class="hud-pill" style="padding:5px 10px;">
+                <div class="progress-bar-outer">
+                  <div class="progress-bar-inner" id="hud-progress-bar"></div>
+                </div>
+                <span style="font-size:11px;font-weight:800;color:var(--cyan);" id="hud-wave-text">1/3</span>
+              </div>
+            </div>
+
+            <!-- Tengah: 3 Hati Merah Glossy + Bar HP WBC-01 + Senjata Aktif -->
+            <div class="hud-center-vitals">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span id="hud-lives" style="font-size:17px;letter-spacing:2px;line-height:1;">❤️❤️❤️</span>
+                <span id="hud-weapon" style="font-family:var(--font-display);font-size:12px;color:#53F0E5;">BASIC</span>
+              </div>
+              <div class="hp-bar-outer" style="margin-top:3px;">
+                <div class="hp-bar-inner" id="hud-hp-bar"></div>
+              </div>
+              <div id="hud-buffs" style="font-size:10px;font-weight:800;color:#FDE047;min-height:12px;"></div>
+            </div>
+
+            <!-- Kanan: Tombol Lingkaran Sound & Pause -->
+            <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;">
+              <div class="hud-pill" style="padding:5px 10px;">
+                <span style="font-size:11px;font-weight:800;color:#94A3B8;">BEST</span>
+                <span style="font-family:var(--font-display);font-size:13px;color:#FDE047;" id="hud-highscore">0</span>
+                <span style="font-size:11px;color:#64748B;">|</span>
+                <span style="font-family:var(--font-display);font-size:13px;color:#F8FAFC;" id="hud-timer">00:00</span>
+              </div>
+              <button class="hud-circle-btn" id="hud-sound-btn" title="Suara On/Off" aria-label="Suara">🔊</button>
+              <button class="hud-circle-btn" id="hud-pause-btn" title="Pause (P / ESC)" aria-label="Pause">⏸</button>
+            </div>
+          </div>
+
+          <!-- Boss Health Bar -->
+          <div id="boss-hud">
+            <div style="width:100%;display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-family:var(--font-display);font-size:14px;color:#FFFFFF;letter-spacing:0.8px;" id="boss-name-text">BOSS: BACTERIAL GIANT</span>
+              <span style="font-size:11px;font-weight:800;color:#FDE047;" id="boss-phase-text">FASE 1</span>
+            </div>
+            <div class="boss-bar-outer">
+              <div class="boss-bar-inner" id="boss-hp-bar"></div>
+            </div>
+          </div>
+
+          <!-- Info Ticker Seputar Sistem Kekebalan Tubuh Saat Game Berjalan -->
+          <div id="immune-trivia-ticker" style="position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:rgba(12,22,46,0.92);border:1.5px solid rgba(83,240,229,0.55);border-radius:999px;padding:5px 16px;font-size:12.5px;font-weight:700;color:#53F0E5;text-align:center;max-width:88%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 16px rgba(0,0,0,0.6);pointer-events:none;z-index:16;">
+            💡 <span id="trivia-text">Leukosit (Sel Darah Putih) dibentuk di sumsum tulang untuk melawan patogen.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================================================================
+           KONTROL SENTUH (VIRTUAL JOYSTICK & TOMBOL SHOOT)
+           ====================================================================== -->
+      <div id="touch-controls">
+        <div id="joystick-zone" aria-label="Joystick Gerak">
+          <div id="joystick-knob"></div>
+        </div>
+        <button id="shoot-btn" aria-label="Tombol Tembak">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <circle cx="12" cy="12" r="8"></circle>
+            <line x1="12" y1="2" x2="12" y2="6"></line>
+            <line x1="12" y1="18" x2="12" y2="22"></line>
+            <line x1="2" y1="12" x2="6" y2="12"></line>
+            <line x1="18" y1="12" x2="22" y2="12"></line>
+          </svg>
+          <span>SHOOT</span>
+        </button>
+      </div>
+
+      <!-- ======================================================================
+           1. MAIN MENU SCREEN (PANEL 5 STORYBOARD)
+           ====================================================================== -->
+      <div id="screen-menu" class="screen-overlay active">
+        <div class="menu-layout">
+          <!-- Ilustrasi Kartun WBC-01 Fluffy Sesuai Storyboard Panel 5 -->
+          <div class="menu-hero-art" style="display:flex;flex-direction:column;align-items:center;">
+            <svg class="hero-float" width="265" height="245" viewBox="0 0 280 250" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <!-- Aura Cahaya Biru -->
+              <circle cx="128" cy="128" r="102" fill="url(#wbcAura)" opacity="0.6"/>
+              <!-- Tangan Kiri Kecil -->
+              <ellipse cx="42" cy="144" rx="15" ry="12" fill="#DBEAFE" stroke="#1E3A8A" stroke-width="5"/>
+              <!-- Kaki Bawah -->
+              <ellipse cx="96" cy="204" rx="18" ry="11" fill="#BFDBFE" stroke="#1E3A8A" stroke-width="5"/>
+              <ellipse cx="146" cy="204" rx="18" ry="11" fill="#93C5FD" stroke="#1E3A8A" stroke-width="5"/>
+              <!-- Badan Sel Darah Putih Fluffy Berlekuk Lembut -->
+              <path d="M126 36C143 35 156 44 164 54C178 52 194 64 196 80C208 92 210 112 202 126C210 142 204 164 190 174C182 190 162 200 144 196C130 205 108 205 94 196C76 198 58 186 52 170C38 158 36 136 46 120C38 104 42 82 56 72C62 56 80 46 96 50C104 40 115 36 126 36Z" fill="url(#wbcBody)" stroke="#1E3A8A" stroke-width="6" stroke-linejoin="round"/>
+              <!-- Bercak Inti / Sitoplasma Biru Muda -->
+              <circle cx="76" cy="96" r="11" fill="#BFDBFE" opacity="0.7"/>
+              <circle cx="70" cy="146" r="9" fill="#BFDBFE" opacity="0.65"/>
+              <circle cx="104" cy="68" r="8" fill="#DBEAFE" opacity="0.8"/>
+              <!-- Mata Kartun Besar Penuh Tekad -->
+              <ellipse cx="126" cy="118" rx="15" ry="18" fill="#FFFFFF" stroke="#0F172A" stroke-width="4"/>
+              <ellipse cx="129" cy="119" rx="9" ry="12" fill="#0F172A"/>
+              <circle cx="132" cy="114" r="4" fill="#FFFFFF"/>
+              <ellipse cx="168" cy="118" rx="15" ry="18" fill="#FFFFFF" stroke="#0F172A" stroke-width="4"/>
+              <ellipse cx="165" cy="119" rx="9" ry="12" fill="#0F172A"/>
+              <circle cx="168" cy="114" r="4" fill="#FFFFFF"/>
+              <!-- Alis Biru Tua Menukik Tajam -->
+              <path d="M106 94L142 108" stroke="#1E3A8A" stroke-width="8" stroke-linecap="round"/>
+              <path d="M188 94L152 108" stroke="#1E3A8A" stroke-width="8" stroke-linecap="round"/>
+              <!-- Mulut Tegas -->
+              <path d="M136 152Q148 143 160 152" stroke="#0F172A" stroke-width="5" stroke-linecap="round" fill="none"/>
+              <!-- Tangan Kanan Menembak -->
+              <ellipse cx="204" cy="138" rx="15" ry="12" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="5"/>
+              <!-- Tembakan Energi Kecil di Kanan -->
+              <path d="M224 128L258 134L224 140L232 134Z" fill="#FDE047" stroke="#F59E0B" stroke-width="2"/>
+              <circle cx="264" cy="134" r="5" fill="#38BDF8"/>
+              <defs>
+                <radialGradient id="wbcAura" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(128 128) scale(102)">
+                  <stop stop-color="#38BDF8"/>
+                  <stop offset="1" stop-color="#27B8FF" stop-opacity="0"/>
+                </radialGradient>
+                <radialGradient id="wbcBody" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(115 90) scale(125)">
+                  <stop stop-color="#FFFFFF"/>
+                  <stop offset="0.68" stop-color="#EFF6FF"/>
+                  <stop offset="1" stop-color="#93C5FD"/>
+                </radialGradient>
+              </defs>
+            </svg>
+            <div style="background:rgba(12,22,46,0.88);border:2px solid var(--electric-blue);border-radius:999px;padding:5px 16px;font-size:12px;font-weight:800;color:var(--cyan);">
+              Unit Leukosit: <span style="color:#FDE047;">WBC-01</span> • High Score: <span id="menu-highscore" style="color:#FFFFFF;">0</span>
+            </div>
+          </div>
+
+          <!-- Kolom Logo BIO BLASTER & Tombol Menu Utama (Panel 5) -->
+          <div>
+            <div class="game-logo-wrap">
+              <div class="logo-badge">Game Arcade IPA Kelas IX • Sistem Pertahanan Tubuh</div>
+              <div class="logo-stack">
+                <span class="logo-word-bio">BIO</span>
+                <span class="logo-word-blaster">BLASTER</span>
+                <span class="logo-ribbon">THE IMMUNE DEFENSE</span>
+              </div>
+            </div>
+
+            <div class="menu-buttons">
+              <button class="arcade-btn btn-green" id="btn-play">
+                PLAY
+              </button>
+              <button class="arcade-btn btn-blue" id="btn-how-to-play">
+                HOW TO PLAY
+              </button>
+              <button class="arcade-btn btn-blue" id="btn-science-guide">
+                SCIENCE GUIDE
+              </button>
+              <div class="menu-row-btns">
+                <button class="arcade-btn btn-blue btn-sm" id="btn-menu-sound">
+                  <span>🔊</span> SOUND ON
+                </button>
+                <button class="arcade-btn btn-gold btn-sm" id="btn-level-select">
+                  <span>🗺️</span> LEVEL 1–5
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================================================================
+           2. PEMILIHAN LEVEL (SESUAI PANEL 7 STORYBOARD)
+           ====================================================================== -->
+      <div id="screen-levels" class="screen-overlay">
+        <div class="arcade-panel">
+          <div class="panel-header" style="justify-content:center;position:relative;">
+            <h2 class="panel-title" style="font-size:clamp(28px,4vw,44px);">PILIH LEVEL</h2>
+            <button class="arcade-btn btn-red btn-sm" data-close-modal style="position:absolute;right:0;">✕</button>
+          </div>
+          <div class="grid-5" id="level-select-grid">
+            <!-- Diisi otomatis dengan 5 kartu vertikal bergaya storyboard -->
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================================================================
+           3. HOW TO PLAY MODAL (SESUAI PANEL 6 STORYBOARD)
+           ====================================================================== -->
+      <div id="screen-howto" class="screen-overlay">
+        <div class="arcade-panel" style="max-width:780px;">
+          <div class="panel-header" style="justify-content:center;position:relative;">
+            <h2 class="panel-title" style="font-size:clamp(28px,4vw,42px);">HOW TO PLAY</h2>
+            <button class="arcade-btn btn-red btn-sm" data-close-modal style="position:absolute;right:0;">✕</button>
+          </div>
+
+          <!-- Bagian Atas: Kontrol Komputer & Kontrol HP -->
+          <div class="grid-2" style="margin-bottom:14px;">
+            <div class="info-card">
+              <h4>Kontrol Komputer</h4>
+              <div style="display:flex;flex-direction:column;gap:12px;padding:4px 6px;">
+                <div style="display:flex;align-items:center;gap:14px;">
+                  <div style="display:flex;flex-direction:column;align-items:center;gap:3px;">
+                    <span class="kbd-chip">W</span>
+                    <div style="display:flex;gap:3px;">
+                      <span class="kbd-chip">A</span>
+                      <span class="kbd-chip">S</span>
+                      <span class="kbd-chip">D</span>
+                    </div>
+                  </div>
+                  <span style="font-family:var(--font-display);font-size:16px;color:#F8FAFC;">: Gerak (atau Panah)</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:14px;">
+                  <span class="kbd-chip" style="min-width:86px;">Space</span>
+                  <span style="font-family:var(--font-display);font-size:16px;color:#F8FAFC;">: Menembak</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:14px;">
+                  <span class="kbd-chip" style="min-width:86px;">P / Esc</span>
+                  <span style="font-family:var(--font-display);font-size:16px;color:#F8FAFC;">: Pause</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="info-card">
+              <h4>Kontrol HP</h4>
+              <div style="display:flex;flex-direction:column;gap:16px;justify-content:center;padding:8px 12px;">
+                <div style="display:flex;align-items:center;gap:16px;">
+                  <div style="width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#7DD3FC,#0284C7);border:3px solid #BAE6FD;display:flex;align-items:center;justify-content:center;box-shadow:0 0 14px rgba(56,189,248,0.6);">
+                    <div style="width:24px;height:24px;border-radius:50%;background:#38BDF8;border:2px solid #FFFFFF;"></div>
+                  </div>
+                  <span style="font-family:var(--font-display);font-size:16px;color:#F8FAFC;">Joystick (gerak)</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:16px;">
+                  <div style="width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#FB7185,#E11D48);border:3px solid #FECDD3;display:flex;align-items:center;justify-content:center;box-shadow:0 0 14px rgba(240,82,82,0.6);color:#FFF;font-size:22px;">
+                    ⊕
+                  </div>
+                  <span style="font-family:var(--font-display);font-size:16px;color:#F8FAFC;">Tembak</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bagian Bawah: 3 Tujuan Utama + Panduan 10 Boost -->
+          <div class="info-card">
+            <div class="grid-3" style="text-align:center;">
+              <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+                <div style="width:52px;height:52px;border-radius:50%;background:#F05252;border:3px solid #7F1D1D;display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 0 14px rgba(240,82,82,0.5);">🦠</div>
+                <span style="font-family:var(--font-display);font-size:15px;color:#FFFFFF;">Kalahkan patogen</span>
+              </div>
+              <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+                <div style="width:52px;height:52px;border-radius:50%;background:#22C55E;border:3px solid #BBF7D0;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;color:#FFF;box-shadow:0 0 14px rgba(34,197,94,0.6);">✚</div>
+                <span style="font-family:var(--font-display);font-size:15px;color:#FFFFFF;">Ambil power-up</span>
+              </div>
+              <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+                <div style="width:52px;height:52px;border-radius:50%;background:#9333EA;border:3px solid #FDE047;display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 0 14px rgba(168,85,247,0.6);">👾</div>
+                <span style="font-family:var(--font-display);font-size:15px;color:#FFFFFF;">Kalahkan boss</span>
+              </div>
+            </div>
+            <p style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(56,189,248,0.25);font-size:12.5px;text-align:center;color:#BAE6FD;">
+              <b>10 Boost Aktif:</b> Antibody Y Swarm • Energy Cell • Dual Blaster • Hex-Shield • Turbo Speed • Heart Heal • Winged +1 Nyawa • Bio-Rocket Spread • Cryo-Freeze • Plasma Nova
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================================================================
+           4. SCIENCE GUIDE MODAL (MATERI IPA KELAS IX)
+           ====================================================================== -->
+      <div id="screen-science" class="screen-overlay">
+        <div class="arcade-panel">
+          <div class="panel-header">
+            <h2 class="panel-title">🧬 SCIENCE GUIDE: SISTEM IMUN MANUSIA</h2>
+            <button class="arcade-btn btn-red btn-sm" data-close-modal>✕ TUTUP</button>
+          </div>
+
+          <div class="info-card" style="margin-bottom:12px;border-color:var(--antibody-gold);">
+            <h4>🔬 Catatan Ilmiah Game</h4>
+            <p>Karakter <b>WBC-01</b> adalah representasi visual dari <b>leukosit (sel darah putih)</b>. Dalam tubuh manusia, leukosit tidak menembakkan laser secara literal, melainkan melawan patogen melalui <b>fagositosis</b> (menelan mikroba), menghasilkan <b>antibodi</b>, dan melepaskan senyawa kimia penghancur patogen.</p>
+          </div>
+
+          <div class="grid-2">
+            <div class="info-card">
+              <h4>1. Leukosit (Sel Darah Putih)</h4>
+              <p>Berperan utama dalam sistem pertahanan tubuh untuk mengenali dan membasmi patogen (virus, bakteri, parasit) yang masuk ke aliran darah maupun jaringan.</p>
+            </div>
+            <div class="info-card">
+              <h4>2. Virus vs Bakteri</h4>
+              <p><b>Virus</b> bukan sel dan membutuhkan <b>sel inang</b> untuk bereplikasi, sedangkan <b>bakteri</b> adalah organisme bersel satu (prokariotik) yang dapat membelah diri secara mandiri.</p>
+            </div>
+            <div class="info-card">
+              <h4>3. Fagositosis (Level 3)</h4>
+              <p>Proses ketika sel fagosit (seperti makrofag dan neutrofil) mengelilingi, menelan, dan mencerna mikroorganisme atau partikel asing menggunakan enzim lisosom.</p>
+            </div>
+            <div class="info-card">
+              <h4>4. Antibodi & Antigen (Level 4–5)</h4>
+              <p><b>Antibodi</b> adalah protein berbentuk huruf <b>Y</b> yang dihasilkan limfosit B untuk mengikat <b>antigen</b> secara spesifik sehingga patogen ternetralkan.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================================================================
+           5. PAUSE SCREEN
+           ====================================================================== -->
+      <div id="screen-pause" class="screen-overlay">
+        <div class="arcade-panel" style="max-width:440px;text-align:center;">
+          <h2 class="panel-title" style="margin-bottom:8px;">⏸️ GAME PAUSED</h2>
+          <p style="font-size:14px;color:#CBD5E1;margin-bottom:20px;">Pertahanan tubuh sedang dijeda sementara.</p>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <button class="arcade-btn btn-green" id="btn-resume">▶ RESUME</button>
+            <button class="arcade-btn btn-gold" id="btn-restart-level">🔄 RESTART LEVEL</button>
+            <button class="arcade-btn btn-blue btn-sm" id="btn-pause-sound">🔊 SOUND: ON</button>
+            <button class="arcade-btn btn-red" id="btn-pause-menu">🏠 MAIN MENU</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================================================================
+           6. LEVEL COMPLETE & BIO KNOWLEDGE (SESUAI PANEL 10 STORYBOARD)
+           ====================================================================== -->
+      <div id="screen-level-complete" class="screen-overlay">
+        <!-- Tahap 1: Kartu LEVEL COMPLETE! -->
+        <div id="lc-stage-summary" class="arcade-panel" style="max-width:460px;text-align:center;">
+          <div style="font-family:var(--font-display);font-style:italic;font-size:clamp(30px,4vw,44px);background:linear-gradient(180deg,#FFFBEB,#FDE047,#F59E0B);-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 4px 0 #1E3A8A);">
+            LEVEL COMPLETE!
+          </div>
+          <div id="lc-stars" style="font-size:38px;margin:6px 0 12px;filter:drop-shadow(0 4px 8px rgba(253,224,71,0.5));">⭐⭐⭐</div>
+
+          <div class="info-card" style="text-align:left;margin-bottom:18px;padding:16px 20px;">
+            <div style="display:flex;justify-content:space-between;font-family:var(--font-display);font-size:18px;margin-bottom:8px;">
+              <span style="color:#CBD5E1;">Score</span>
+              <span id="lc-score" style="color:#FFFFFF;">: 0</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-family:var(--font-display);font-size:18px;margin-bottom:8px;">
+              <span style="color:#CBD5E1;">Musuh Dikalahkan</span>
+              <span id="lc-kills" style="color:#53F0E5;">: 0</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-family:var(--font-display);font-size:18px;">
+              <span style="color:#CBD5E1;">Bonus</span>
+              <span id="lc-bonus" style="color:#FDE047;">: +0</span>
+            </div>
+          </div>
+
+          <button class="arcade-btn btn-green" id="btn-open-bioknowledge" style="width:100%;border-radius:999px;">
+            BIO KNOWLEDGE
+          </button>
+        </div>
+
+        <!-- Tahap 2: Kartu BIO KNOWLEDGE (Level X) -->
+        <div id="lc-stage-knowledge" class="arcade-panel" style="display:none;max-width:560px;text-align:center;">
+          <div style="font-family:var(--font-display);font-style:italic;font-size:clamp(28px,3.8vw,40px);background:linear-gradient(180deg,#FFFBEB,#FDE047,#F59E0B);-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 4px 0 #1E3A8A);">
+            BIO KNOWLEDGE
+          </div>
+          <div id="bio-badge" style="font-family:var(--font-display);font-size:18px;color:#FFFFFF;margin-top:-2px;">
+            (Level 1)
+          </div>
+
+          <div class="bio-knowledge-card">
+            <div id="bio-illustration" style="display:flex;justify-content:center;align-items:center;">
+              <!-- Ilustrasi SVG IPA dinamis per level -->
+            </div>
+            <div>
+              <h3 style="font-family:var(--font-display);font-size:18px;color:#1E3A8A;margin-bottom:6px;" id="bio-title">
+                Peran Leukosit dalam Pertahanan Tubuh
+              </h3>
+              <p style="font-size:14.5px;color:#0F172A;font-weight:700;line-height:1.5;margin-bottom:8px;" id="bio-fact">
+                Sel darah putih atau leukosit berperan dalam pertahanan tubuh terhadap patogen.
+              </p>
+              <p style="font-size:12.5px;color:#0369A1;font-weight:600;line-height:1.45;" id="bio-relation">
+                <b>Hubungan Gameplay:</b> Kamu mengendalikan WBC-01 (leukosit) yang berpatroli di pembuluh darah.
+              </p>
+            </div>
+          </div>
+
+          <button class="arcade-btn btn-green" id="btn-next-level" style="width:100%;border-radius:999px;">
+            CONTINUE
+          </button>
+        </div>
+      </div>
+
+      <!-- ======================================================================
+           7. GAME OVER SCREEN (SESUAI PANEL 12 STORYBOARD)
+           ====================================================================== -->
+      <div id="screen-gameover" class="screen-overlay" style="background:radial-gradient(circle at 50% 45%, rgba(127, 29, 29, 0.85) 0%, rgba(15, 10, 24, 0.96) 100%);">
+        <div class="arcade-panel" style="max-width:450px;text-align:center;border-color:#F05252;">
+          <h2 style="font-family:var(--font-display);font-style:italic;font-size:clamp(36px,5vw,52px);color:#F05252;text-shadow:0 4px 0 #450A0A;">
+            GAME OVER
+          </h2>
+
+          <!-- Ilustrasi WBC-01 Lelah / Pusing Sesuai Storyboard Panel 12 -->
+          <div style="margin:6px auto 10px;display:flex;justify-content:center;">
+            <svg width="130" height="115" viewBox="0 0 160 140" fill="none">
+              <path d="M80 22C94 21 105 28 111 36C122 34 134 44 136 56C145 66 146 82 140 94C146 106 141 122 130 130C120 136 96 136 80 134C62 136 38 134 28 126C18 116 18 98 26 86C20 74 24 56 36 48C42 36 56 28 68 32C73 25 76 22 80 22Z" fill="#CBD5E1" stroke="#1E3A8A" stroke-width="5"/>
+              <!-- Mata Terpejam > < -->
+              <path d="M56 72L70 80L56 88" stroke="#1E3A8A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M108 72L94 80L108 88" stroke="#1E3A8A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- Mulut Lemas -->
+              <path d="M72 104Q82 96 92 104" stroke="#1E3A8A" stroke-width="4" stroke-linecap="round" fill="none"/>
+              <!-- Tanda X Merah di Samping -->
+              <path d="M16 42L28 54M28 42L16 54" stroke="#F05252" stroke-width="4" stroke-linecap="round"/>
+              <path d="M134 34L144 44M144 34L134 44" stroke="#F05252" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+          </div>
+
+          <div class="info-card" style="margin-bottom:16px;padding:12px 16px;">
+            <div style="font-family:var(--font-display);font-size:20px;color:#FFFFFF;">
+              Final Score : <span id="go-score" style="color:#FDE047;">0</span>
+            </div>
+            <div style="font-size:13px;color:#94A3B8;margin-top:4px;">
+              Highest Score : <b id="go-highscore" style="color:#53F0E5;">0</b>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <button class="arcade-btn btn-green" id="btn-retry" style="border-radius:999px;">RETRY</button>
+            <button class="arcade-btn btn-blue btn-sm" id="btn-go-menu" style="border-radius:999px;">MAIN MENU</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================================================================
+           8. VICTORY SCREEN (SESUAI PANEL 12 STORYBOARD)
+           ====================================================================== -->
+      <div id="screen-victory" class="screen-overlay" style="background:radial-gradient(circle at 50% 40%, rgba(245, 158, 11, 0.35) 0%, rgba(16, 27, 53, 0.96) 75%);">
+        <div class="arcade-panel" style="max-width:560px;text-align:center;border-color:#FDE047;">
+          <h2 style="font-family:var(--font-display);font-style:italic;font-size:clamp(36px,5vw,54px);background:linear-gradient(180deg,#FFFBEB,#FDE047,#F59E0B);-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 4px 0 #1E3A8A);line-height:1;">
+            VICTORY!
+          </h2>
+          <div class="logo-ribbon" style="margin-bottom:8px;">IMMUNE DEFENDER!</div>
+
+          <!-- Ilustrasi WBC-01 Menang Bercahaya Sesuai Storyboard Panel 12 -->
+          <div style="margin:4px auto 8px;display:flex;justify-content:center;">
+            <svg class="hero-float" width="135" height="120" viewBox="0 0 180 155" fill="none">
+              <circle cx="90" cy="78" r="68" fill="#38BDF8" opacity="0.25"/>
+              <ellipse cx="34" cy="64" rx="12" ry="10" fill="#DBEAFE" stroke="#1E3A8A" stroke-width="4"/>
+              <ellipse cx="146" cy="64" rx="12" ry="10" fill="#DBEAFE" stroke="#1E3A8A" stroke-width="4"/>
+              <path d="M90 22C104 21 114 28 120 36C131 34 143 44 145 56C154 66 155 82 149 94C155 106 150 122 139 130C129 138 106 140 90 136C74 140 51 138 41 130C30 122 25 106 31 94C25 82 26 66 35 56C37 44 49 34 60 36C66 28 76 21 90 22Z" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="5"/>
+              <ellipse cx="74" cy="76" rx="10" ry="12" fill="#0F172A"/>
+              <circle cx="77" cy="72" r="3.5" fill="#FFFFFF"/>
+              <ellipse cx="106" cy="76" rx="10" ry="12" fill="#0F172A"/>
+              <circle cx="109" cy="72" r="3.5" fill="#FFFFFF"/>
+              <path d="M78 100Q90 112 102 100" stroke="#0F172A" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+            </svg>
+          </div>
+
+          <div class="info-card" style="margin-bottom:12px;padding:12px 16px;">
+            <div style="font-family:var(--font-display);font-size:21px;color:#FFFFFF;">
+              Final Score : <span id="vic-score" style="color:#FDE047;">0</span>
+            </div>
+            <div style="display:flex;justify-content:center;gap:18px;font-size:13px;color:#53F0E5;margin-top:4px;font-weight:700;">
+              <span>Patogen Dikalahkan: <b id="vic-kills" style="color:#FFF;">0</b></span>
+              <span>•</span>
+              <span>Total Waktu: <b id="vic-time" style="color:#FFF;">00:00</b></span>
+            </div>
+          </div>
+
+          <div class="info-card" style="margin-bottom:14px;text-align:left;border-color:var(--cyan);padding:10px 14px;">
+            <p style="font-size:12.5px;"><b>Rangkuman IPA (Level 5):</b> Sistem pertahanan tubuh melibatkan pertahanan nonspesifik dan spesifik yang bekerja saling melengkapi melindungi tubuh dari infeksi.</p>
+          </div>
+
+          <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+            <button class="arcade-btn btn-green" id="btn-play-again" style="border-radius:999px;min-width:210px;">PLAY AGAIN</button>
+            <button class="arcade-btn btn-blue btn-sm" id="btn-vic-menu" style="border-radius:999px;">MAIN MENU</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * BIO BLASTER – THE IMMUNE DEFENSE
+     * Game Arcade 2D Edukasi IPA Kelas IX (Sistem Pertahanan Tubuh Manusia)
+     * Arsitektur: HTML5 Canvas + Delta-Time Game Loop + Web Audio API + Object Pool
+     * ============================================================================
+     */
+
+    (function () {
+      'use strict';
+
+      /* --------------------------------------------------------------------------
+         1. KONFIGURASI LOGIKA & KONSTANTA GAME (RESOLUSI LOGIKA 1280 x 720 - 16:9)
+         -------------------------------------------------------------------------- */
+      const LOGIC_W = 1280;
+      const LOGIC_H = 720;
+      const ARENA_TOP = 86;
+      const ARENA_BOTTOM = LOGIC_H - 44;
+
+      const STORAGE_KEYS = {
+        HIGH_SCORE: 'bioblaster_highscore_v1',
+        UNLOCKED_LEVEL: 'bioblaster_unlocked_v1',
+        SOUND_ENABLED: 'bioblaster_sound_v1'
+      };
+
+      const GAME_STATES = {
+        MENU: 'MENU',
+        PLAYING: 'PLAYING',
+        PAUSED: 'PAUSED',
+        LEVEL_COMPLETE: 'LEVEL_COMPLETE',
+        GAME_OVER: 'GAME_OVER',
+        VICTORY: 'VICTORY'
+      };
+
+      /* --------------------------------------------------------------------------
+         2. DATA LEVEL & MATERI BIO KNOWLEDGE (SESUAI KURIKULUM IPA KELAS IX)
+         -------------------------------------------------------------------------- */
+      const LEVELS_DATA = [
+        {
+          id: 1,
+          name: 'BLOODSTREAM VALLEY',
+          subtitle: 'Lembah Aliran Darah',
+          bgTop: '#240B1C',
+          bgBottom: '#101B35',
+          wallColor: '#7F1D1D',
+          wallHighlight: '#F05252',
+          waves: 3,
+          spawnInterval: 1.35,
+          enemyPool: ['VIRUS', 'BACTERIA'],
+          bossType: 'BACTERIAL_GIANT',
+          bossName: 'BACTERIAL GIANT',
+          bossHp: 650,
+          hasPhagocytes: false,
+          hasAntibodies: false,
+          bioKnowledge: {
+            title: 'Peran Leukosit (Sel Darah Putih)',
+            fact: 'Sel darah putih atau leukosit berperan dalam pertahanan tubuh terhadap patogen yang masuk ke dalam aliran darah maupun jaringan.',
+            relation: 'Hubungan Gameplay: WBC-01 adalah representasi leukosit yang berpatroli di pembuluh darah untuk melumpuhkan virus dan bakteri sebelum berkembang biak.',
+            svg: `
+              <svg width="110" height="110" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="46" fill="#E0F2FE" stroke="#27B8FF" stroke-width="5"/>
+                <circle cx="48" cy="48" r="14" fill="#93C5FD"/>
+                <circle cx="72" cy="54" r="11" fill="#93C5FD"/>
+                <circle cx="52" cy="58" r="5" fill="#0F172A"/>
+                <circle cx="72" cy="58" r="5" fill="#0F172A"/>
+                <path d="M54 74Q62 82 70 74" stroke="#0F172A" stroke-width="4" fill="none" stroke-linecap="round"/>
+              </svg>`
+          }
+        },
+        {
+          id: 2,
+          name: 'VIRUS INVASION',
+          subtitle: 'Invasi Virus Cepat',
+          bgTop: '#16113A',
+          bgBottom: '#0B1229',
+          wallColor: '#4C1D95',
+          wallHighlight: '#9B72CF',
+          waves: 3,
+          spawnInterval: 1.15,
+          enemyPool: ['VIRUS', 'VIRUS', 'BACTERIA', 'MUTANT_VIRUS'],
+          bossType: 'MUTANT_VIRUS_BOSS',
+          bossName: 'MUTANT VIRUS',
+          bossHp: 850,
+          hasPhagocytes: false,
+          hasAntibodies: false,
+          bioKnowledge: {
+            title: 'Perbedaan Virus dan Bakteri',
+            fact: 'Virus membutuhkan sel inang untuk bereplikasi karena tidak memiliki struktur sel lengkap, sedangkan bakteri merupakan organisme seluler yang dapat membelah diri secara mandiri.',
+            relation: 'Hubungan Gameplay: Gelombang virus bergerak sangat cepat mencari target sel inang, sementara bakteri bergerak berliku menggunakan flagelanya.',
+            svg: `
+              <svg width="110" height="110" viewBox="0 0 120 120">
+                <circle cx="40" cy="60" r="22" fill="#F05252" stroke="#7F1D1D" stroke-width="4"/>
+                <line x1="40" y1="28" x2="40" y2="38" stroke="#F05252" stroke-width="4"/>
+                <circle cx="40" cy="26" r="4" fill="#FFD166"/>
+                <line x1="40" y1="82" x2="40" y2="92" stroke="#F05252" stroke-width="4"/>
+                <circle cx="40" cy="94" r="4" fill="#FFD166"/>
+                <rect x="70" y="42" width="26" height="44" rx="13" fill="#34D399" stroke="#065F46" stroke-width="4"/>
+                <path d="M83 86Q75 98 86 108" stroke="#53F0E5" stroke-width="3" fill="none"/>
+              </svg>`
+          }
+        },
+        {
+          id: 3,
+          name: 'PHAGOCYTE ARENA',
+          subtitle: 'Arena Sel Fagosit',
+          bgTop: '#0F293A',
+          bgBottom: '#101B35',
+          wallColor: '#115E59',
+          wallHighlight: '#53F0E5',
+          waves: 4,
+          spawnInterval: 1.05,
+          enemyPool: ['VIRUS', 'BACTERIA', 'PARASITE', 'PARASITE'],
+          bossType: 'PARASITE_KING',
+          bossName: 'PARASITE KING',
+          bossHp: 1050,
+          hasPhagocytes: true,
+          hasAntibodies: false,
+          bioKnowledge: {
+            title: 'Mekanisme Fagositosis',
+            fact: 'Fagositosis adalah proses ketika sel fagosit (seperti makrofag dan neutrofil) mengelilingi, menelan, dan mencerna partikel asing atau mikroorganisme patogen.',
+            relation: 'Hubungan Gameplay: Sel Makrofag sahabat muncul di arena membantu menangkap dan mencerna patogen di sekitarnya secara langsung!',
+            svg: `
+              <svg width="110" height="110" viewBox="0 0 120 120">
+                <path d="M25 60C25 32 52 20 76 30C96 38 100 50 82 58C70 63 70 72 86 78C98 83 86 102 62 100C38 98 25 82 25 60Z" fill="#93C5FD" stroke="#2563EB" stroke-width="4"/>
+                <circle cx="88" cy="67" r="11" fill="#F05252"/>
+                <text x="60" y="114" text-anchor="middle" fill="#53F0E5" font-size="10" font-weight="bold">FAGOSITOSIS</text>
+              </svg>`
+          }
+        },
+        {
+          id: 4,
+          name: 'ANTIBODY FORTRESS',
+          subtitle: 'Benteng Antibodi Spesifik',
+          bgTop: '#1E1B4B',
+          bgBottom: '#101B35',
+          wallColor: '#4338CA',
+          wallHighlight: '#FFD166',
+          waves: 4,
+          spawnInterval: 0.98,
+          enemyPool: ['BACTERIA', 'PARASITE', 'MUTANT_VIRUS', 'VIRUS'],
+          bossType: 'VIRUS_COMMANDER',
+          bossName: 'VIRUS COMMANDER',
+          bossHp: 1250,
+          hasPhagocytes: false,
+          hasAntibodies: true,
+          bioKnowledge: {
+            title: 'Pengikatan Antigen oleh Antibodi',
+            fact: 'Antibodi merupakan protein berbentuk Y yang dihasilkan sel limfosit B untuk mengenali antigen secara spesifik dan membantu menetralkan patogen.',
+            relation: 'Hubungan Gameplay: Antibodi emas (Y) mengikat antigen patogen sehingga gerakannya melambat, serta memberi perisai pelindung bagi WBC-01.',
+            svg: `
+              <svg width="110" height="110" viewBox="0 0 120 120">
+                <path d="M35 28L60 56L85 28" stroke="#FFD166" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                <line x1="60" y1="56" x2="60" y2="96" stroke="#FFD166" stroke-width="11" stroke-linecap="round"/>
+                <circle cx="32" cy="24" r="8" fill="#F05252"/>
+                <circle cx="88" cy="24" r="8" fill="#F05252"/>
+              </svg>`
+          }
+        },
+        {
+          id: 5,
+          name: 'FINAL IMMUNE BATTLE',
+          subtitle: 'Pertempuran Imun Terakhir',
+          bgTop: '#2E1035',
+          bgBottom: '#0A1124',
+          wallColor: '#9F1239',
+          wallHighlight: '#27B8FF',
+          waves: 4,
+          spawnInterval: 0.9,
+          enemyPool: ['VIRUS', 'BACTERIA', 'PARASITE', 'MUTANT_VIRUS'],
+          bossType: 'VIRUS_OVERLORD',
+          bossName: 'VIRUS OVERLORD',
+          bossHp: 1650,
+          hasPhagocytes: true,
+          hasAntibodies: true,
+          bioKnowledge: {
+            title: 'Sinergi Pertahanan Nonspesifik & Spesifik',
+            fact: 'Sistem pertahanan tubuh melibatkan pertahanan nonspesifik (sel fagosit, inflamasi) dan pertahanan spesifik (antibodi, limfosit) yang bekerja saling melengkapi.',
+            relation: 'Hubungan Gameplay: Seluruh elemen pertahanan—leukosit WBC-01, fagosit, dan antibodi—bersatu mengalahkan ancaman Virus Overlord!',
+            svg: `
+              <svg width="110" height="110" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="46" fill="none" stroke="#53F0E5" stroke-width="4" stroke-dasharray="8 4"/>
+                <circle cx="60" cy="62" r="28" fill="#E0F2FE" stroke="#27B8FF" stroke-width="4"/>
+                <path d="M84 30L94 42L104 30M94 42V58" stroke="#FFD166" stroke-width="5" stroke-linecap="round" fill="none"/>
+                <circle cx="53" cy="60" r="4" fill="#0F172A"/>
+                <circle cx="69" cy="60" r="4" fill="#0F172A"/>
+              </svg>`
+          }
+        }
+      ];
+
+      /* --------------------------------------------------------------------------
+         2.5 TRIVIA SEPUTAR SISTEM KEKEBALAN TUBUH (MUNCUL SAAT GAME BERJALAN)
+         -------------------------------------------------------------------------- */
+      const immuneTriviaList = [
+        "Leukosit (Sel Darah Putih) dibentuk di sumsum tulang dan berpatroli melawan patogen.",
+        "Fagosit seperti makrofag menelan dan mencerna patogen asing secara langsung.",
+        "Antibodi berbentuk Y dihasilkan sel limfosit B untuk mengikat antigen secara spesifik.",
+        "Vaksin melatih sistem imun mengenali patogen tanpa membuat tubuh sakit.",
+        "Peradangan (inflamasi) adalah respons alami mengalirkan leukosit ke area infeksi.",
+        "Limfosit T mengenali dan menghancurkan sel tubuh yang terinfeksi virus.",
+        "Sistem imun nonspesifik bertindak sebagai garis pertahanan pertama tubuh."
+      ];
+      let triviaIndex = 0;
+      setInterval(() => {
+        if (game.state === GAME_STATES.PLAYING) {
+          triviaIndex = (triviaIndex + 1) % immuneTriviaList.length;
+          const el = document.getElementById('trivia-text');
+          if (el) el.textContent = immuneTriviaList[triviaIndex];
+        }
+      }, 7000);
+
+      /* --------------------------------------------------------------------------
+         3. WEB AUDIO API PROCEDURAL SOUND ENGINE (TANPA FILE EKSTERNAL)
+         -------------------------------------------------------------------------- */
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          const saved = localStorage.getItem(STORAGE_KEYS.SOUND_ENABLED);
+          this.enabled = saved === null ? true : saved === 'true';
+        }
+
+        unlock() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+            }
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+
+        toggle() {
+          this.enabled = !this.enabled;
+          localStorage.setItem(STORAGE_KEYS.SOUND_ENABLED, String(this.enabled));
+          if (this.enabled) {
+            this.unlock();
+            this.playTone(520, 0.08, 'sine', 0.12);
+          }
+          return this.enabled;
+        }
+
+        playTone(freq, duration, type = 'sine', volume = 0.14, endFreq = null, delay = 0) {
+          if (!this.enabled) return;
+          this.unlock();
+          if (!this.ctx) return;
+
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (endFreq !== null) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+          }
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(volume, now + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        }
+
+        shoot(weaponType) {
+          if (weaponType === 'SPREAD') {
+            this.playTone(760, 0.09, 'triangle', 0.11, 300);
+          } else if (weaponType === 'DOUBLE') {
+            this.playTone(680, 0.08, 'sine', 0.11, 280);
+          } else {
+            this.playTone(620, 0.075, 'sine', 0.1, 240);
+          }
+        }
+
+        enemyHit() {
+          this.playTone(220, 0.06, 'square', 0.07, 130);
+        }
+
+        enemyDestroyed() {
+          this.playTone(310, 0.14, 'sawtooth', 0.11, 75);
+          this.playTone(460, 0.1, 'triangle', 0.08, 140, 0.02);
+        }
+
+        phagocytosis() {
+          this.playTone(340, 0.12, 'sine', 0.11, 560);
+          this.playTone(560, 0.14, 'sine', 0.09, 780, 0.08);
+        }
+
+        powerup() {
+          this.playTone(523.25, 0.09, 'triangle', 0.14, null, 0);
+          this.playTone(659.25, 0.09, 'triangle', 0.14, null, 0.07);
+          this.playTone(783.99, 0.14, 'triangle', 0.15, null, 0.14);
+        }
+
+        playerDamaged() {
+          this.playTone(190, 0.24, 'sawtooth', 0.16, 65);
+          this.playTone(140, 0.22, 'square', 0.12, 55, 0.05);
+        }
+
+        bossArrival() {
+          this.playTone(130, 0.35, 'sawtooth', 0.15, 95, 0);
+          this.playTone(120, 0.45, 'sawtooth', 0.16, 75, 0.36);
+        }
+
+        levelComplete() {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((n, i) => this.playTone(n, 0.16, 'triangle', 0.15, null, i * 0.11));
+        }
+
+        victory() {
+          const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+          notes.forEach((n, i) => this.playTone(n, 0.18, 'triangle', 0.16, null, i * 0.12));
+        }
+      }
+
+      const sound = new SoundEngine();
+
+      /* --------------------------------------------------------------------------
+         4. REFERENSI DOM & SISTEM INPUT (KEYBOARD + POINTER / JOYSTICK)
+         -------------------------------------------------------------------------- */
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const screens = {
+        MENU: document.getElementById('screen-menu'),
+        LEVELS: document.getElementById('screen-levels'),
+        HOWTO: document.getElementById('screen-howto'),
+        SCIENCE: document.getElementById('screen-science'),
+        PAUSED: document.getElementById('screen-pause'),
+        LEVEL_COMPLETE: document.getElementById('screen-level-complete'),
+        GAME_OVER: document.getElementById('screen-gameover'),
+        VICTORY: document.getElementById('screen-victory')
+      };
+
+      const hudLayer = document.getElementById('hud-layer');
+      const touchControls = document.getElementById('touch-controls');
+
+      const input = {
+        keys: {},
+        joyX: 0,
+        joyY: 0,
+        joyPointerId: null,
+        touchShooting: false,
+        shootPointerId: null
+      };
+
+      // Keyboard Listeners
+      window.addEventListener('keydown', (e) => {
+        const code = e.code;
+        if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) {
+          e.preventDefault();
+        }
+        sound.unlock();
+        input.keys[code] = true;
+
+        if (code === 'KeyP' || code === 'Escape') {
+          if (game.state === GAME_STATES.PLAYING) {
+            setGameState(GAME_STATES.PAUSED);
+          } else if (game.state === GAME_STATES.PAUSED) {
+            setGameState(GAME_STATES.PLAYING);
+          }
+        } else if (code === 'Enter') {
+          if (game.state === GAME_STATES.MENU && !isAnyModalOpen()) {
+            startGame(1);
+          } else if (game.state === GAME_STATES.LEVEL_COMPLETE) {
+            advanceAfterLevelComplete();
+          } else if (game.state === GAME_STATES.GAME_OVER) {
+            startGame(game.levelIndex + 1);
+          }
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        input.keys[e.code] = false;
+      });
+
+      // Virtual Joystick Pointer Events (Multi-touch safe)
+      const joystickZone = document.getElementById('joystick-zone');
+      const joystickKnob = document.getElementById('joystick-knob');
+      const MAX_JOY_RADIUS = 42;
+
+      function updateJoystickFromEvent(e) {
+        const rect = joystickZone.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        let dx = e.clientX - centerX;
+        let dy = e.clientY - centerY;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist > MAX_JOY_RADIUS) {
+          dx = (dx / dist) * MAX_JOY_RADIUS;
+          dy = (dy / dist) * MAX_JOY_RADIUS;
+        }
+
+        joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        input.joyX = dx / MAX_JOY_RADIUS;
+        input.joyY = dy / MAX_JOY_RADIUS;
+      }
+
+      function resetJoystick() {
+        input.joyPointerId = null;
+        input.joyX = 0;
+        input.joyY = 0;
+        joystickKnob.style.transform = 'translate(0px, 0px)';
+      }
+
+      joystickZone.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        sound.unlock();
+        if (input.joyPointerId === null) {
+          input.joyPointerId = e.pointerId;
+          joystickZone.setPointerCapture(e.pointerId);
+          updateJoystickFromEvent(e);
+        }
+      });
+
+      joystickZone.addEventListener('pointermove', (e) => {
+        if (e.pointerId === input.joyPointerId) {
+          e.preventDefault();
+          updateJoystickFromEvent(e);
+        }
+      });
+
+      joystickZone.addEventListener('pointerup', (e) => {
+        if (e.pointerId === input.joyPointerId) resetJoystick();
+      });
+      joystickZone.addEventListener('pointercancel', (e) => {
+        if (e.pointerId === input.joyPointerId) resetJoystick();
+      });
+
+      // Shoot Button Pointer Events
+      const shootBtn = document.getElementById('shoot-btn');
+      shootBtn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        sound.unlock();
+        input.shootPointerId = e.pointerId;
+        input.touchShooting = true;
+        shootBtn.classList.add('pressed');
+        shootBtn.setPointerCapture(e.pointerId);
+      });
+
+      function releaseShoot(e) {
+        if (e.pointerId === input.shootPointerId) {
+          input.shootPointerId = null;
+          input.touchShooting = false;
+          shootBtn.classList.remove('pressed');
+        }
+      }
+      shootBtn.addEventListener('pointerup', releaseShoot);
+      shootBtn.addEventListener('pointercancel', releaseShoot);
+
+      // Resize Canvas dengan DPR agar tajam di semua layar
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = LOGIC_W * dpr;
+        canvas.height = LOGIC_H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      /* --------------------------------------------------------------------------
+         5. STATE UTAMA GAME & OBJECT POOLING
+         -------------------------------------------------------------------------- */
+      const MAX_PROJECTILES = 180;
+      const MAX_PARTICLES = 220;
+
+      const projectilePool = Array.from({ length: MAX_PROJECTILES }, () => ({
+        active: false,
+        owner: 'PLAYER', // 'PLAYER' | 'ENEMY'
+        x: 0,
+        y: 0,
+        vx: 0,
+        vy: 0,
+        radius: 6,
+        damage: 25,
+        color: '#53F0E5',
+        style: 'BASIC'
+      }));
+
+      const particlePool = Array.from({ length: MAX_PARTICLES }, () => ({
+        active: false,
+        x: 0,
+        y: 0,
+        vx: 0,
+        vy: 0,
+        size: 5,
+        color: '#FFD166',
+        alpha: 1,
+        life: 0,
+        maxLife: 0.5
+      }));
+
+      function spawnProjectile(owner, x, y, vx, vy, radius, damage, color, style = 'BASIC') {
+        for (let i = 0; i < MAX_PROJECTILES; i++) {
+          const p = projectilePool[i];
+          if (!p.active) {
+            p.active = true;
+            p.owner = owner;
+            p.x = x;
+            p.y = y;
+            p.vx = vx;
+            p.vy = vy;
+            p.radius = radius;
+            p.damage = damage;
+            p.color = color;
+            p.style = style;
+            return p;
+          }
+        }
+        return null;
+      }
+
+      function spawnParticles(x, y, color, count = 12, speed = 180) {
+        let spawned = 0;
+        for (let i = 0; i < MAX_PARTICLES && spawned < count; i++) {
+          const pt = particlePool[i];
+          if (!pt.active) {
+            const angle = Math.random() * Math.PI * 2;
+            const spd = (0.3 + Math.random() * 0.7) * speed;
+            pt.active = true;
+            pt.x = x;
+            pt.y = y;
+            pt.vx = Math.cos(angle) * spd;
+            pt.vy = Math.sin(angle) * spd;
+            pt.size = 3 + Math.random() * 5;
+            pt.color = color;
+            pt.alpha = 1;
+            pt.life = 0;
+            pt.maxLife = 0.3 + Math.random() * 0.32;
+            spawned++;
+          }
+        }
+      }
+
+      const game = {
+        state: GAME_STATES.MENU,
+        score: 0,
+        highScore: parseInt(localStorage.getItem(STORAGE_KEYS.HIGH_SCORE) || '0', 10),
+        unlockedLevel: parseInt(localStorage.getItem(STORAGE_KEYS.UNLOCKED_LEVEL) || '1', 10),
+        levelIndex: 0,
+        levelScoreStart: 0,
+        levelKills: 0,
+        totalKills: 0,
+        totalTime: 0,
+        levelTime: 0,
+        combo: 1,
+        comboTimer: 0,
+        wave: 1,
+        waveProgress: 0,
+        waveTarget: 12,
+        spawnTimer: 0,
+        bossSpawned: false,
+        boss: null,
+        screenShake: 0,
+        freezeTimer: 0,
+        lightningArcs: [],
+        floatingTexts: [],
+        enemies: [],
+        powerups: [],
+        phagocytes: [],
+        antibodies: [],
+        bgCellsFar: [],
+        bgCellsNear: [],
+        bgScroll: 0,
+        forceTouchUI: false
+      };
+
+      const player = {
+        x: 170,
+        y: LOGIC_H / 2,
+        vx: 0,
+        vy: 0,
+        radius: 30,
+        speed: 375,
+        hp: 100,
+        maxHp: 100,
+        lives: 3,
+        fireCooldown: 0,
+        invulnTimer: 0,
+        hitAnimTimer: 0,
+        shootAnimTimer: 0,
+        weapon: 'BASIC', // 'BASIC' | 'DOUBLE' | 'ROCKET'
+        weaponTimer: 0,
+        shieldTimer: 0,
+        rapidTimer: 0,
+        turboTimer: 0,
+        animPhase: 0
+      };
+
+      /* --------------------------------------------------------------------------
+         6. INISIALISASI PARALLAX BACKGROUND (SEL DARAH MERAH & PARTIKEL PLASMA)
+         -------------------------------------------------------------------------- */
+      function initBackgroundCells() {
+        game.bgCellsFar = [];
+        game.bgCellsNear = [];
+        for (let i = 0; i < 18; i++) {
+          game.bgCellsFar.push({
+            x: Math.random() * LOGIC_W,
+            y: ARENA_TOP + Math.random() * (ARENA_BOTTOM - ARENA_TOP),
+            rx: 18 + Math.random() * 14,
+            ry: 11 + Math.random() * 8,
+            rot: Math.random() * Math.PI,
+            rotSpd: (Math.random() - 0.5) * 0.5,
+            speed: 35 + Math.random() * 25
+          });
+        }
+        for (let i = 0; i < 11; i++) {
+          game.bgCellsNear.push({
+            x: Math.random() * LOGIC_W,
+            y: ARENA_TOP + Math.random() * (ARENA_BOTTOM - ARENA_TOP),
+            rx: 32 + Math.random() * 18,
+            ry: 20 + Math.random() * 10,
+            rot: Math.random() * Math.PI,
+            rotSpd: (Math.random() - 0.5) * 0.8,
+            speed: 85 + Math.random() * 45
+          });
+        }
+      }
+      initBackgroundCells();
+
+      /* --------------------------------------------------------------------------
+         7. MANAJEMEN STATE & UI TRANSITIONS
+         -------------------------------------------------------------------------- */
+      function hideAllScreens() {
+        Object.values(screens).forEach((el) => el.classList.remove('active'));
+      }
+
+      function isAnyModalOpen() {
+        return (
+          screens.LEVELS.classList.contains('active') ||
+          screens.HOWTO.classList.contains('active') ||
+          screens.SCIENCE.classList.contains('active')
+        );
+      }
+
+      function syncSoundButtons() {
+        const icon = sound.enabled ? '🔊' : '🔇';
+        document.getElementById('btn-menu-sound').innerHTML = `<span>${icon}</span> SOUND ${sound.enabled ? 'ON' : 'OFF'}`;
+        document.getElementById('btn-pause-sound').innerHTML = `${icon} SOUND: ${sound.enabled ? 'ON' : 'OFF'}`;
+        document.getElementById('hud-sound-btn').textContent = icon;
+      }
+
+      function setGameState(newState) {
+        game.state = newState;
+        hideAllScreens();
+
+        if (newState === GAME_STATES.MENU) {
+          hudLayer.classList.remove('active');
+          touchControls.classList.remove('active');
+          document.getElementById('menu-highscore').textContent = game.highScore.toLocaleString('id-ID');
+          screens.MENU.classList.add('active');
+        } else if (newState === GAME_STATES.PLAYING) {
+          hudLayer.classList.add('active');
+          touchControls.classList.add('active');
+          if (game.forceTouchUI) touchControls.classList.add('force-touch');
+        } else if (newState === GAME_STATES.PAUSED) {
+          hudLayer.classList.add('active');
+          touchControls.classList.remove('active');
+          screens.PAUSED.classList.add('active');
+        } else if (newState === GAME_STATES.LEVEL_COMPLETE) {
+          hudLayer.classList.remove('active');
+          touchControls.classList.remove('active');
+          populateLevelCompleteScreen();
+          screens.LEVEL_COMPLETE.classList.add('active');
+        } else if (newState === GAME_STATES.GAME_OVER) {
+          hudLayer.classList.remove('active');
+          touchControls.classList.remove('active');
+          document.getElementById('go-score').textContent = game.score.toLocaleString('id-ID');
+          document.getElementById('go-highscore').textContent = game.highScore.toLocaleString('id-ID');
+          screens.GAME_OVER.classList.add('active');
+        } else if (newState === GAME_STATES.VICTORY) {
+          hudLayer.classList.remove('active');
+          touchControls.classList.remove('active');
+          document.getElementById('vic-score').textContent = game.score.toLocaleString('id-ID');
+          document.getElementById('vic-kills').textContent = game.totalKills;
+          document.getElementById('vic-time').textContent = formatTime(game.totalTime);
+          screens.VICTORY.classList.add('active');
+        }
+      }
+
+      function addScore(points, popupX = null, popupY = null, color = '#FFD166') {
+        const gained = Math.round(points * game.combo);
+        game.score += gained;
+        if (game.score > game.highScore) {
+          game.highScore = game.score;
+          localStorage.setItem(STORAGE_KEYS.HIGH_SCORE, String(game.highScore));
+        }
+        if (popupX !== null && popupY !== null) {
+          game.floatingTexts.push({
+            x: popupX,
+            y: popupY,
+            text: `+${gained}`,
+            color,
+            life: 0,
+            maxLife: 0.75
+          });
+        }
+      }
+
+      function incrementCombo() {
+        game.combo = Math.min(5, +(game.combo + 0.5).toFixed(1));
+        game.comboTimer = 3.5;
+      }
+
+      function formatTime(sec) {
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      /* --------------------------------------------------------------------------
+         8. SETUP LEVEL & GAMEPLAY RESET
+         -------------------------------------------------------------------------- */
+      function clearPools() {
+        for (let i = 0; i < MAX_PROJECTILES; i++) projectilePool[i].active = false;
+        for (let i = 0; i < MAX_PARTICLES; i++) particlePool[i].active = false;
+        game.enemies = [];
+        game.powerups = [];
+        game.phagocytes = [];
+        game.antibodies = [];
+        game.floatingTexts = [];
+        game.lightningArcs = [];
+      }
+
+      function startGame(levelNumber = 1, keepRunStats = false) {
+        sound.unlock();
+        if (!keepRunStats) {
+          game.score = 0;
+          game.totalKills = 0;
+          game.totalTime = 0;
+          player.lives = 3;
+          player.weapon = 'BASIC';
+          player.weaponTimer = 0;
+          player.shieldTimer = 0;
+          player.rapidTimer = 0;
+          player.turboTimer = 0;
+        }
+
+        game.levelIndex = Math.max(0, Math.min(LEVELS_DATA.length - 1, levelNumber - 1));
+        const lvl = LEVELS_DATA[game.levelIndex];
+
+        game.levelScoreStart = game.score;
+        game.levelKills = 0;
+        game.levelTime = 0;
+        game.combo = 1;
+        game.comboTimer = 0;
+        game.wave = 1;
+        game.waveProgress = 0;
+        game.waveTarget = 8 + lvl.id * 3;
+        game.spawnTimer = 0.6;
+        game.bossSpawned = false;
+        game.boss = null;
+        game.screenShake = 0;
+        game.freezeTimer = 0;
+
+        player.x = 170;
+        player.y = LOGIC_H / 2;
+        player.hp = player.maxHp;
+        player.invulnTimer = 1.2;
+        player.hitAnimTimer = 0;
+        player.fireCooldown = 0;
+
+        // Pada Level 4, berikan Antibody Shield awal sebagai representasi benteng antibodi!
+        if (lvl.id === 4) {
+          player.shieldTimer = 8.0;
+        }
+
+        clearPools();
+        document.getElementById('boss-hud').classList.remove('active');
+        setGameState(GAME_STATES.PLAYING);
+      }
+
+      function populateLevelCompleteScreen() {
+        const lvl = LEVELS_DATA[game.levelIndex];
+        const healthBonus = Math.round(player.hp * 5);
+        game.score += healthBonus;
+        if (game.score > game.highScore) {
+          game.highScore = game.score;
+          localStorage.setItem(STORAGE_KEYS.HIGH_SCORE, String(game.highScore));
+        }
+
+        const nextLvlNum = Math.min(5, lvl.id + 1);
+        if (nextLvlNum > game.unlockedLevel) {
+          game.unlockedLevel = nextLvlNum;
+          localStorage.setItem(STORAGE_KEYS.UNLOCKED_LEVEL, String(game.unlockedLevel));
+        }
+
+        // Tampilkan Tahap 1 (LEVEL COMPLETE!) terlebih dahulu sesuai Panel 10 Storyboard
+        document.getElementById('lc-stage-summary').style.display = 'block';
+        document.getElementById('lc-stage-knowledge').style.display = 'none';
+
+        const stars = player.hp >= 75 ? '⭐⭐⭐' : player.hp >= 40 ? '⭐⭐' : '⭐';
+        document.getElementById('lc-stars').textContent = stars;
+        document.getElementById('lc-score').textContent = `: ${game.score.toLocaleString('id-ID')}`;
+        document.getElementById('lc-kills').textContent = `: ${game.levelKills}`;
+        document.getElementById('lc-bonus').textContent = `: +${healthBonus}`;
+
+        document.getElementById('bio-badge').textContent = `(Level ${lvl.id})`;
+        document.getElementById('bio-title').textContent = lvl.bioKnowledge.title;
+        document.getElementById('bio-fact').textContent = lvl.bioKnowledge.fact;
+        document.getElementById('bio-relation').innerHTML = `<b>${lvl.bioKnowledge.relation.split(':')[0]}:</b>${lvl.bioKnowledge.relation.split(':').slice(1).join(':')}`;
+        document.getElementById('bio-illustration').innerHTML = lvl.bioKnowledge.svg;
+
+        const nextBtn = document.getElementById('btn-next-level');
+        nextBtn.innerHTML = lvl.id < 5 ? 'CONTINUE' : 'VICTORY 🏆';
+      }
+
+      function advanceAfterLevelComplete() {
+        if (game.levelIndex < LEVELS_DATA.length - 1) {
+          startGame(game.levelIndex + 2, true);
+        } else {
+          sound.victory();
+          setGameState(GAME_STATES.VICTORY);
+        }
+      }
+
+      /* --------------------------------------------------------------------------
+         9. ENEMY, BOSS, POWER-UP & MEKANISME IMUN (FAGOSITOSIS + ANTIBODI)
+         -------------------------------------------------------------------------- */
+      function spawnEnemy(forcedType = null, customX = null, customY = null) {
+        const lvl = LEVELS_DATA[game.levelIndex];
+        const pool = lvl.enemyPool;
+        const type = forcedType || pool[Math.floor(Math.random() * pool.length)];
+
+        const speedMult = 1 + (lvl.id - 1) * 0.1;
+        let x = customX !== null ? customX : LOGIC_W + 45;
+        let y =
+          customY !== null
+            ? customY
+            : ARENA_TOP + 45 + Math.random() * (ARENA_BOTTOM - ARENA_TOP - 90);
+
+        // Pada Level 2+, sebagian virus dapat muncul dari atas/bawah sudut kanan arena
+        let vyBias = 0;
+        if (lvl.id >= 2 && type === 'VIRUS' && customX === null && Math.random() < 0.32) {
+          x = LOGIC_W * (0.68 + Math.random() * 0.28);
+          const fromTop = Math.random() < 0.5;
+          y = fromTop ? ARENA_TOP + 20 : ARENA_BOTTOM - 20;
+          vyBias = fromTop ? 95 : -95;
+        }
+
+        const configs = {
+          VIRUS: {
+            hp: 30,
+            maxHp: 30,
+            speed: 225 * speedMult,
+            radius: 22,
+            damage: 16,
+            score: 100,
+            color: '#F05252'
+          },
+          BACTERIA: {
+            hp: 55,
+            maxHp: 55,
+            speed: 170 * speedMult,
+            radius: 25,
+            damage: 20,
+            score: 150,
+            color: '#34D399'
+          },
+          PARASITE: {
+            hp: 85,
+            maxHp: 85,
+            speed: 145 * speedMult,
+            radius: 28,
+            damage: 24,
+            score: 200,
+            color: '#9B72CF'
+          },
+          MUTANT_VIRUS: {
+            hp: 135,
+            maxHp: 135,
+            speed: 125 * speedMult,
+            radius: 34,
+            damage: 28,
+            score: 500,
+            color: '#E11D48'
+          }
+        };
+
+        const cfg = configs[type];
+        game.enemies.push({
+          type,
+          x,
+          y,
+          baseY: y,
+          vyBias,
+          hp: cfg.hp,
+          maxHp: cfg.maxHp,
+          speed: cfg.speed,
+          radius: cfg.radius,
+          damage: cfg.damage,
+          score: cfg.score,
+          color: cfg.color,
+          phase: Math.random() * Math.PI * 2,
+          shootTimer: 1.5 + Math.random() * 1.4,
+          hitFlash: 0,
+          antibodyBound: false
+        });
+      }
+
+      function spawnBoss() {
+        const lvl = LEVELS_DATA[game.levelIndex];
+        game.bossSpawned = true;
+        sound.bossArrival();
+        game.screenShake = 0.45;
+
+        game.boss = {
+          type: lvl.bossType,
+          name: lvl.bossName,
+          x: LOGIC_W + 140,
+          targetX: LOGIC_W - 210,
+          y: LOGIC_H / 2,
+          radius: 76,
+          hp: lvl.bossHp,
+          maxHp: lvl.bossHp,
+          entering: true,
+          phase: 1,
+          moveTimer: 0,
+          attackTimer: 1.4,
+          spiralAngle: 0,
+          hitFlash: 0
+        };
+
+        const bossHud = document.getElementById('boss-hud');
+        document.getElementById('boss-name-text').textContent = `BOSS: ${lvl.bossName}`;
+        document.getElementById('boss-phase-text').textContent = 'FASE 1';
+        document.getElementById('boss-hp-bar').style.width = '100%';
+        bossHud.classList.add('active');
+      }
+
+      function maybeDropPowerup(x, y, force = false) {
+        if (!force && Math.random() > 0.30) return;
+
+        // Daftar 10 Boost Glossy Cartoon dengan bobot kemunculan seimbang
+        const weightedPool = [
+          'ANTIBODY_Y', 'ANTIBODY_Y',
+          'ENERGY_CELL', 'ENERGY_CELL',
+          'DOUBLE', 'DOUBLE',
+          'SHIELD', 'SHIELD',
+          'TURBO', 'TURBO',
+          'HEAL', 'HEAL',
+          'ROCKET', 'ROCKET',
+          'CRYO', 'CRYO',
+          'PLASMA_NOVA',
+          'EXTRA_LIFE'
+        ];
+        const type = weightedPool[Math.floor(Math.random() * weightedPool.length)];
+        game.powerups.push({
+          type,
+          x,
+          y,
+          vx: -95,
+          radius: 24,
+          bobPhase: Math.random() * Math.PI * 2
+        });
+      }
+
+      function applyPowerup(p) {
+        sound.powerup();
+        addScore(50, p.x, p.y - 18, '#53F0E5');
+        spawnParticles(p.x, p.y, '#FFD166', 16, 185);
+
+        let label = '+50';
+        if (p.type === 'ANTIBODY_Y') {
+          // Melepas 6 Antibodi Y pencari antigen ke seluruh arena
+          for (let k = 0; k < 6; k++) {
+            const spreadY = ((k - 2.5) / 2.5) * 210;
+            game.antibodies.push({
+              x: player.x + 20,
+              y: player.y + (k - 2.5) * 18,
+              vx: 360,
+              vy: spreadY,
+              radius: 20,
+              rot: 0,
+              homing: true
+            });
+          }
+          label = 'ANTIBODY Y SWARM!';
+        } else if (p.type === 'ENERGY_CELL') {
+          player.rapidTimer = 10;
+          player.hp = Math.min(player.maxHp, player.hp + 15);
+          label = 'ENERGY CELL: RAPID +15 HP!';
+        } else if (p.type === 'DOUBLE') {
+          player.weapon = 'DOUBLE';
+          player.weaponTimer = 12;
+          label = 'DUAL BLASTER!';
+        } else if (p.type === 'SHIELD') {
+          player.shieldTimer = 9;
+          label = 'HEX-SHIELD AKTIF!';
+        } else if (p.type === 'TURBO') {
+          player.turboTimer = 10;
+          player.rapidTimer = Math.max(player.rapidTimer, 10);
+          label = 'TURBO OVERDRIVE!';
+        } else if (p.type === 'HEAL') {
+          player.hp = Math.min(player.maxHp, player.hp + 35);
+          spawnParticles(player.x, player.y, '#34D399', 16, 160);
+          label = 'MEDKIT +35 HP!';
+        } else if (p.type === 'EXTRA_LIFE') {
+          if (player.lives < 3) {
+            player.lives += 1;
+            label = 'EXTRA LIFE +1 ❤️!';
+          } else {
+            player.hp = player.maxHp;
+            addScore(250, player.x, player.y - 60, '#FFD166');
+            label = 'FULL HP +250 PTS!';
+          }
+        } else if (p.type === 'ROCKET') {
+          player.weapon = 'ROCKET';
+          player.weaponTimer = 12;
+          label = 'BIO-ROCKET SPREAD!';
+        } else if (p.type === 'CRYO') {
+          game.freezeTimer = 4.5;
+          spawnParticles(LOGIC_W * 0.55, LOGIC_H * 0.5, '#7DD3FC', 26, 260);
+          label = 'CRYO-FREEZE (4.5s)!';
+        } else if (p.type === 'PLASMA_NOVA') {
+          // Serangan petir rantai ke seluruh musuh di layar
+          game.screenShake = 0.4;
+          let prevX = player.x + 25;
+          let prevY = player.y;
+          for (let j = game.enemies.length - 1; j >= 0; j--) {
+            const e = game.enemies[j];
+            game.lightningArcs.push({ x1: prevX, y1: prevY, x2: e.x, y2: e.y, life: 0.38 });
+            prevX = e.x;
+            prevY = e.y;
+            e.hp -= 75;
+            e.hitFlash = 0.2;
+            spawnParticles(e.x, e.y, '#C084FC', 10, 170);
+            if (e.hp <= 0) handleEnemyKilled(j);
+          }
+          if (game.boss) {
+            const b = game.boss;
+            game.lightningArcs.push({ x1: prevX, y1: prevY, x2: b.x, y2: b.y, life: 0.42 });
+            b.hp -= 120;
+            b.hitFlash = 0.18;
+            updateBossState();
+          }
+          label = 'PLASMA NOVA STRIKE!';
+        }
+
+        game.floatingTexts.push({
+          x: player.x,
+          y: player.y - 44,
+          text: label,
+          color: '#53F0E5',
+          life: 0,
+          maxLife: 1.15
+        });
+      }
+
+      // Mekanisme Level 3 & 5: Sel Fagosit (Makrofag) yang menelan patogen terdekat
+      function spawnPhagocyteHelper() {
+        game.phagocytes.push({
+          x: -50,
+          y: ARENA_TOP + 80 + Math.random() * (ARENA_BOTTOM - ARENA_TOP - 160),
+          vx: 145,
+          radius: 42,
+          engulfAnim: 0,
+          digestedCount: 0
+        });
+      }
+
+      // Mekanisme Level 4 & 5: Antibodi Y yang terbang dan mengikat antigen patogen
+      function spawnAntibodyHelper() {
+        game.antibodies.push({
+          x: 60,
+          y: ARENA_TOP + 50 + Math.random() * (ARENA_BOTTOM - ARENA_TOP - 100),
+          vx: 270,
+          vy: (Math.random() - 0.5) * 90,
+          radius: 18,
+          rot: 0
+        });
+      }
+
+      function damagePlayer(amount) {
+        if (player.invulnTimer > 0) return;
+        if (player.shieldTimer > 0) {
+          // Perisai antibodi menahan serangan!
+          spawnParticles(player.x, player.y, '#53F0E5', 14, 190);
+          sound.enemyHit();
+          player.invulnTimer = 0.35;
+          return;
+        }
+
+        player.hp = Math.max(0, player.hp - amount);
+        player.invulnTimer = 1.05;
+        player.hitAnimTimer = 0.45;
+        game.combo = 1;
+        game.screenShake = 0.32;
+        sound.playerDamaged();
+        spawnParticles(player.x, player.y, '#F05252', 18, 220);
+
+        if (player.hp <= 0) {
+          player.lives -= 1;
+          if (player.lives > 0) {
+            player.hp = player.maxHp;
+            player.invulnTimer = 2.0;
+            player.shieldTimer = 3.0;
+            game.floatingTexts.push({
+              x: player.x,
+              y: player.y - 45,
+              text: 'NYAWA CADANGAN AKTIF!',
+              color: '#FFD166',
+              life: 0,
+              maxLife: 1.2
+            });
+          } else {
+            setGameState(GAME_STATES.GAME_OVER);
+          }
+        }
+      }
+
+      /* --------------------------------------------------------------------------
+         10. UPDATE LOGIC (DELTA-TIME CONSISTENT)
+         -------------------------------------------------------------------------- */
+      function update(dt) {
+        // Selalu gerakkan sel darah merah latar untuk nuansa hidup di menu maupun gameplay
+        updateParallax(dt);
+
+        if (game.state !== GAME_STATES.PLAYING) return;
+
+        game.totalTime += dt;
+        game.levelTime += dt;
+        if (game.screenShake > 0) game.screenShake = Math.max(0, game.screenShake - dt);
+
+        if (game.combo > 1) {
+          game.comboTimer -= dt;
+          if (game.comboTimer <= 0) game.combo = 1;
+        }
+
+        // --- A. Update Player Movement ---
+        let moveX = input.joyX;
+        let moveY = input.joyY;
+        if (input.keys['KeyA'] || input.keys['ArrowLeft']) moveX -= 1;
+        if (input.keys['KeyD'] || input.keys['ArrowRight']) moveX += 1;
+        if (input.keys['KeyW'] || input.keys['ArrowUp']) moveY -= 1;
+        if (input.keys['KeyS'] || input.keys['ArrowDown']) moveY += 1;
+
+        const mag = Math.hypot(moveX, moveY);
+        if (mag > 1) {
+          moveX /= mag;
+          moveY /= mag;
+        }
+
+        const speedBoost = player.turboTimer > 0 ? 1.42 : 1.0;
+        player.vx = moveX * player.speed * speedBoost;
+        player.vy = moveY * player.speed * speedBoost;
+        player.x += player.vx * dt;
+        player.y += player.vy * dt;
+
+        // Batasi agar WBC-01 tidak keluar dari batas arena pembuluh darah
+        const minX = player.radius + 18;
+        const maxX = LOGIC_W - player.radius - 18;
+        const minY = ARENA_TOP + player.radius + 8;
+        const maxY = ARENA_BOTTOM - player.radius - 8;
+        player.x = Math.max(minX, Math.min(maxX, player.x));
+        player.y = Math.max(minY, Math.min(maxY, player.y));
+
+        player.animPhase += dt * (mag > 0.1 ? 11 : 5);
+        if (player.invulnTimer > 0) player.invulnTimer -= dt;
+        if (player.hitAnimTimer > 0) player.hitAnimTimer -= dt;
+        if (player.shootAnimTimer > 0) player.shootAnimTimer -= dt;
+
+        // Durasi Power-up
+        if (player.weaponTimer > 0) {
+          player.weaponTimer -= dt;
+          if (player.weaponTimer <= 0) player.weapon = 'BASIC';
+        }
+        if (player.shieldTimer > 0) player.shieldTimer = Math.max(0, player.shieldTimer - dt);
+        if (player.rapidTimer > 0) player.rapidTimer = Math.max(0, player.rapidTimer - dt);
+        if (player.turboTimer > 0) {
+          player.turboTimer = Math.max(0, player.turboTimer - dt);
+          if (Math.random() < 0.45) {
+            spawnParticles(player.x - 24, player.y + (Math.random() - 0.5) * 20, '#FFD166', 1, 70);
+          }
+        }
+        if (game.freezeTimer > 0) game.freezeTimer = Math.max(0, game.freezeTimer - dt);
+        for (let i = game.lightningArcs.length - 1; i >= 0; i--) {
+          game.lightningArcs[i].life -= dt;
+          if (game.lightningArcs[i].life <= 0) game.lightningArcs.splice(i, 1);
+        }
+
+        // --- B. Update Player Shooting ---
+        if (player.fireCooldown > 0) player.fireCooldown -= dt;
+        const isShooting = input.keys['Space'] || input.touchShooting;
+        if (isShooting && player.fireCooldown <= 0) {
+          firePlayerWeapon();
+        }
+
+        // --- C. Wave & Spawning ---
+        const lvl = LEVELS_DATA[game.levelIndex];
+        if (!game.bossSpawned) {
+          game.spawnTimer -= dt;
+          if (game.spawnTimer <= 0) {
+            spawnEnemy();
+            // Pada gelombang lebih tinggi atau level 3+, sesekali spawn pasangan
+            if (lvl.id >= 3 && Math.random() < 0.35) {
+              spawnEnemy();
+            }
+            game.spawnTimer = lvl.spawnInterval * (0.8 + Math.random() * 0.4);
+          }
+
+          // Helper sistem imun sesuai level
+          if (lvl.hasPhagocytes && game.phagocytes.length < 1 && Math.random() < dt * 0.16) {
+            spawnPhagocyteHelper();
+          }
+          if (lvl.hasAntibodies && game.antibodies.length < 3 && Math.random() < dt * 0.45) {
+            spawnAntibodyHelper();
+          }
+        }
+
+        // --- D. Update Projectiles ---
+        for (let i = 0; i < MAX_PROJECTILES; i++) {
+          const p = projectilePool[i];
+          if (!p.active) continue;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+
+          if (p.x < -50 || p.x > LOGIC_W + 60 || p.y < ARENA_TOP - 30 || p.y > ARENA_BOTTOM + 30) {
+            p.active = false;
+            continue;
+          }
+
+          if (p.owner === 'PLAYER') {
+            // Cek tabrakan peluru pemain dengan musuh
+            let hitSomething = false;
+            for (let j = game.enemies.length - 1; j >= 0; j--) {
+              const e = game.enemies[j];
+              if (Math.hypot(p.x - e.x, p.y - e.y) < p.radius + e.radius) {
+                e.hp -= p.damage;
+                e.hitFlash = 0.1;
+                p.active = false;
+                hitSomething = true;
+                spawnParticles(p.x, p.y, p.style === 'ROCKET' ? '#FFD166' : '#53F0E5', p.style === 'ROCKET' ? 14 : 5, 140);
+
+                // Ledakan area jika menggunakan Bio-Rocket!
+                if (p.style === 'ROCKET') {
+                  for (let k = game.enemies.length - 1; k >= 0; k--) {
+                    if (k === j) continue;
+                    const nearE = game.enemies[k];
+                    if (Math.hypot(p.x - nearE.x, p.y - nearE.y) < 95) {
+                      nearE.hp -= 24;
+                      nearE.hitFlash = 0.1;
+                      if (nearE.hp <= 0) handleEnemyKilled(k);
+                    }
+                  }
+                }
+
+                if (e.hp <= 0) {
+                  handleEnemyKilled(j);
+                } else {
+                  sound.enemyHit();
+                }
+                break;
+              }
+            }
+
+            // Cek tabrakan peluru pemain dengan Boss
+            if (!hitSomething && game.boss) {
+              const b = game.boss;
+              if (Math.hypot(p.x - b.x, p.y - b.y) < p.radius + b.radius * 0.88) {
+                b.hp -= p.damage;
+                b.hitFlash = 0.08;
+                p.active = false;
+                spawnParticles(p.x, p.y, '#FFD166', p.style === 'ROCKET' ? 14 : 6, 150);
+                sound.enemyHit();
+                updateBossState();
+              }
+            }
+          } else {
+            // Peluru musuh / boss mengenai pemain
+            if (Math.hypot(p.x - player.x, p.y - player.y) < p.radius + player.radius * 0.8) {
+              p.active = false;
+              damagePlayer(p.damage);
+            }
+          }
+        }
+
+        // --- E. Update Enemies ---
+        const cryoMult = game.freezeTimer > 0 ? 0.18 : 1.0;
+        for (let i = game.enemies.length - 1; i >= 0; i--) {
+          const e = game.enemies[i];
+          e.phase += dt * 4.5 * cryoMult;
+          if (e.hitFlash > 0) e.hitFlash -= dt;
+
+          const slowFactor = (e.antibodyBound ? 0.52 : 1.0) * cryoMult;
+
+          if (e.type === 'VIRUS') {
+            e.x -= e.speed * slowFactor * dt;
+            e.y += (Math.sin(e.phase * 1.4) * 55 + e.vyBias) * slowFactor * dt;
+          } else if (e.type === 'BACTERIA') {
+            e.x -= e.speed * slowFactor * dt;
+            e.y += Math.sin(e.phase * 1.6) * 165 * slowFactor * dt;
+          } else if (e.type === 'PARASITE') {
+            e.x -= (e.speed + Math.cos(e.phase) * 55) * slowFactor * dt;
+            e.y += Math.sin(e.phase * 1.9) * 130 * slowFactor * dt;
+          } else if (e.type === 'MUTANT_VIRUS') {
+            e.x -= e.speed * slowFactor * dt;
+            e.y += Math.sin(e.phase * 0.9) * 70 * slowFactor * dt;
+            if (game.freezeTimer <= 0) {
+              e.shootTimer -= dt;
+              if (e.shootTimer <= 0 && e.x < LOGIC_W - 60 && e.x > player.x + 80) {
+                e.shootTimer = 2.1;
+                const ang = Math.atan2(player.y - e.y, player.x - e.x);
+                spawnProjectile('ENEMY', e.x - e.radius, e.y, Math.cos(ang) * 320, Math.sin(ang) * 320, 8, 16, '#FB7185', 'ENEMY');
+              }
+            }
+          }
+
+          // Jaga agar musuh tetap di dalam dinding pembuluh darah
+          e.y = Math.max(ARENA_TOP + e.radius, Math.min(ARENA_BOTTOM - e.radius, e.y));
+
+          // Tabrakan musuh dengan pemain
+          if (Math.hypot(e.x - player.x, e.y - player.y) < e.radius + player.radius * 0.85) {
+            if (player.shieldTimer > 0) {
+              // Perisai antibodi menghancurkan patogen kecil saat bertabrakan!
+              handleEnemyKilled(i);
+              continue;
+            } else {
+              damagePlayer(e.damage);
+              game.enemies.splice(i, 1);
+              continue;
+            }
+          }
+
+          if (e.x < -70) {
+            game.enemies.splice(i, 1);
+          }
+        }
+
+        // --- F. Update Helper Phagocytes (Level 3 & 5) ---
+        for (let i = game.phagocytes.length - 1; i >= 0; i--) {
+          const ph = game.phagocytes[i];
+          ph.x += ph.vx * dt;
+          if (ph.engulfAnim > 0) ph.engulfAnim -= dt;
+
+          // Fagosit menangkap & mencerna musuh yang mendekat
+          for (let j = game.enemies.length - 1; j >= 0; j--) {
+            const e = game.enemies[j];
+            if (Math.hypot(ph.x - e.x, ph.y - e.y) < ph.radius + e.radius + 14) {
+              ph.engulfAnim = 0.45;
+              ph.digestedCount++;
+              sound.phagocytosis();
+              addScore(e.score, ph.x, ph.y - 36, '#53F0E5');
+              spawnParticles(e.x, e.y, '#53F0E5', 14, 170);
+              game.floatingTexts.push({
+                x: ph.x,
+                y: ph.y - 54,
+                text: 'FAGOSITOSIS!',
+                color: '#53F0E5',
+                life: 0,
+                maxLife: 0.85
+              });
+              game.enemies.splice(j, 1);
+              game.levelKills++;
+              game.totalKills++;
+              registerWaveKill();
+            }
+          }
+
+          if (ph.x > LOGIC_W + 70) {
+            game.phagocytes.splice(i, 1);
+          }
+        }
+
+        // --- G. Update Helper Antibodies (Level 4 & 5 + Boost Antibody Y) ---
+        for (let i = game.antibodies.length - 1; i >= 0; i--) {
+          const ab = game.antibodies[i];
+          if (ab.homing && game.enemies.length > 0) {
+            // Cari musuh terdekat untuk dikejar antibodi Y
+            let nearest = game.enemies[0];
+            let bestDist = Math.hypot(nearest.x - ab.x, nearest.y - ab.y);
+            for (let k = 1; k < game.enemies.length; k++) {
+              const d = Math.hypot(game.enemies[k].x - ab.x, game.enemies[k].y - ab.y);
+              if (d < bestDist) {
+                bestDist = d;
+                nearest = game.enemies[k];
+              }
+            }
+            const ang = Math.atan2(nearest.y - ab.y, nearest.x - ab.x);
+            ab.vx += Math.cos(ang) * 680 * dt;
+            ab.vy += Math.sin(ang) * 680 * dt;
+            const spd = Math.hypot(ab.vx, ab.vy);
+            if (spd > 420) {
+              ab.vx = (ab.vx / spd) * 420;
+              ab.vy = (ab.vy / spd) * 420;
+            }
+          }
+          ab.x += ab.vx * dt;
+          ab.y += ab.vy * dt;
+          ab.rot += dt * 3;
+
+          let bound = false;
+          for (let j = 0; j < game.enemies.length; j++) {
+            const e = game.enemies[j];
+            if (!e.antibodyBound && Math.hypot(ab.x - e.x, ab.y - e.y) < ab.radius + e.radius) {
+              e.antibodyBound = true;
+              e.hp -= ab.homing ? 45 : 20;
+              bound = true;
+              spawnParticles(e.x, e.y, '#FFD166', 8, 120);
+              game.floatingTexts.push({
+                x: e.x,
+                y: e.y - 28,
+                text: 'ANTIGEN BOUND!',
+                color: '#FFD166',
+                life: 0,
+                maxLife: 0.75
+              });
+              if (e.hp <= 0) handleEnemyKilled(j);
+              break;
+            }
+          }
+
+          if (bound || ab.x > LOGIC_W + 40 || ab.y < ARENA_TOP || ab.y > ARENA_BOTTOM) {
+            game.antibodies.splice(i, 1);
+          }
+        }
+
+        // --- H. Update Powerups ---
+        for (let i = game.powerups.length - 1; i >= 0; i--) {
+          const pw = game.powerups[i];
+          pw.bobPhase += dt * 5;
+          pw.x += pw.vx * dt;
+          pw.y += Math.sin(pw.bobPhase) * 35 * dt;
+
+          if (Math.hypot(pw.x - player.x, pw.y - player.y) < pw.radius + player.radius + 6) {
+            applyPowerup(pw);
+            game.powerups.splice(i, 1);
+            continue;
+          }
+
+          if (pw.x < -40) {
+            game.powerups.splice(i, 1);
+          }
+        }
+
+        // --- I. Update Boss ---
+        if (game.boss) {
+          updateBoss(dt);
+        }
+
+        // --- J. Update Particles & Floating Texts ---
+        for (let i = 0; i < MAX_PARTICLES; i++) {
+          const pt = particlePool[i];
+          if (!pt.active) continue;
+          pt.life += dt;
+          if (pt.life >= pt.maxLife) {
+            pt.active = false;
+            continue;
+          }
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.alpha = 1 - pt.life / pt.maxLife;
+        }
+
+        for (let i = game.floatingTexts.length - 1; i >= 0; i--) {
+          const ft = game.floatingTexts[i];
+          ft.life += dt;
+          ft.y -= 42 * dt;
+          if (ft.life >= ft.maxLife) {
+            game.floatingTexts.splice(i, 1);
+          }
+        }
+
+        // --- K. Sync HUD ---
+        updateHUD();
+      }
+
+      function firePlayerWeapon() {
+        const baseCooldown = player.rapidTimer > 0 ? 0.12 : 0.22;
+        player.fireCooldown = baseCooldown;
+        player.shootAnimTimer = 0.14;
+        sound.shoot(player.weapon === 'ROCKET' ? 'SPREAD' : player.weapon);
+
+        const muzzleX = player.x + player.radius + 10;
+        const muzzleY = player.y + 4;
+        const speed = 760;
+
+        if (player.weapon === 'BASIC') {
+          spawnProjectile('PLAYER', muzzleX, muzzleY, speed, 0, 7, 25, '#53F0E5', 'BASIC');
+        } else if (player.weapon === 'DOUBLE') {
+          spawnProjectile('PLAYER', muzzleX, muzzleY - 12, speed, 0, 7, 22, '#FFD166', 'DOUBLE');
+          spawnProjectile('PLAYER', muzzleX, muzzleY + 12, speed, 0, 7, 22, '#FFD166', 'DOUBLE');
+        } else if (player.weapon === 'ROCKET') {
+          // Tembakan menyebar + Bio-Rocket peledak di tengah
+          spawnProjectile('PLAYER', muzzleX, muzzleY, speed * 1.05, 0, 10, 38, '#F05252', 'ROCKET');
+          [-0.23, 0.23].forEach((a) => {
+            spawnProjectile(
+              'PLAYER',
+              muzzleX,
+              muzzleY,
+              Math.cos(a) * speed,
+              Math.sin(a) * speed,
+              7,
+              20,
+              '#FFD166',
+              'SPREAD'
+            );
+          });
+        }
+      }
+
+      function handleEnemyKilled(index) {
+        const e = game.enemies[index];
+        game.enemies.splice(index, 1);
+
+        sound.enemyDestroyed();
+        incrementCombo();
+        addScore(e.score, e.x, e.y - 10, '#FFD166');
+        spawnParticles(e.x, e.y, e.color, 16, 200);
+        maybeDropPowerup(e.x, e.y);
+
+        game.levelKills++;
+        game.totalKills++;
+        registerWaveKill();
+      }
+
+      function registerWaveKill() {
+        if (game.bossSpawned) return;
+        const lvl = LEVELS_DATA[game.levelIndex];
+        game.waveProgress++;
+
+        if (game.waveProgress >= game.waveTarget) {
+          if (game.wave < lvl.waves) {
+            game.wave++;
+            game.waveProgress = 0;
+            game.waveTarget = 8 + lvl.id * 3 + game.wave * 2;
+            game.floatingTexts.push({
+              x: LOGIC_W / 2,
+              y: LOGIC_H / 2 - 40,
+              text: `GELOMBANG ${game.wave} / ${lvl.waves}!`,
+              color: '#53F0E5',
+              life: 0,
+              maxLife: 1.2
+            });
+          } else {
+            spawnBoss();
+          }
+        }
+      }
+
+      function updateBoss(dt) {
+        const b = game.boss;
+        if (!b) return;
+        if (b.hitFlash > 0) b.hitFlash -= dt;
+
+        // Animasi masuk boss dari kanan
+        if (b.entering) {
+          b.x -= 180 * dt;
+          if (b.x <= b.targetX) {
+            b.x = b.targetX;
+            b.entering = false;
+          }
+          return;
+        }
+
+        const cryoBossMult = game.freezeTimer > 0 ? 0.25 : 1.0;
+        b.moveTimer += dt * cryoBossMult;
+        const centerArenaY = (ARENA_TOP + ARENA_BOTTOM) / 2;
+        const ampY = (ARENA_BOTTOM - ARENA_TOP) * 0.34;
+        const moveFreq = b.phase === 3 ? 1.85 : b.phase === 2 ? 1.45 : 1.1;
+        b.y = centerArenaY + Math.sin(b.moveTimer * moveFreq) * ampY;
+        b.x = b.targetX + Math.cos(b.moveTimer * 0.8) * 42;
+
+        // Cek tabrakan fisik pemain dengan Boss
+        if (Math.hypot(b.x - player.x, b.y - player.y) < b.radius + player.radius * 0.8) {
+          damagePlayer(25);
+        }
+
+        if (game.freezeTimer > 0) return;
+
+        // Pola serangan Boss
+        b.attackTimer -= dt;
+        if (b.attackTimer <= 0) {
+          if (b.type === 'VIRUS_OVERLORD') {
+            // Final Boss 3 Fase sesuai spesifikasi
+            if (b.phase === 1) {
+              // Fase 1: Serangan proyektil tunggal cepat terarah
+              const ang = Math.atan2(player.y - b.y, player.x - b.x);
+              spawnProjectile('ENEMY', b.x - b.radius, b.y, Math.cos(ang) * 430, Math.sin(ang) * 430, 11, 20, '#F05252', 'BOSS');
+              b.attackTimer = 0.72;
+            } else if (b.phase === 2) {
+              // Fase 2: Serangan proyektil menyebar (5 arah)
+              const baseAng = Math.atan2(player.y - b.y, player.x - b.x);
+              for (let k = -2; k <= 2; k++) {
+                const a = baseAng + k * 0.21;
+                spawnProjectile('ENEMY', b.x - b.radius * 0.8, b.y, Math.cos(a) * 370, Math.sin(a) * 370, 10, 20, '#C084FC', 'BOSS');
+              }
+              if (game.enemies.length < 2 && Math.random() < 0.35) {
+                spawnEnemy('VIRUS', b.x - 40, b.y);
+              }
+              b.attackTimer = 1.15;
+            } else {
+              // Fase 3: Serangan cepat dengan pola melingkar (spiral ring)
+              const count = 10;
+              b.spiralAngle += 0.32;
+              for (let k = 0; k < count; k++) {
+                const a = b.spiralAngle + (k * Math.PI * 2) / count;
+                spawnProjectile('ENEMY', b.x, b.y, Math.cos(a) * 310, Math.sin(a) * 310, 9, 22, '#FFD166', 'BOSS');
+              }
+              b.attackTimer = 0.82;
+            }
+          } else {
+            // Boss Level 1–4
+            const baseAng = Math.atan2(player.y - b.y, player.x - b.x);
+            if (b.phase === 1) {
+              spawnProjectile('ENEMY', b.x - b.radius, b.y, Math.cos(baseAng) * 360, Math.sin(baseAng) * 360, 10, 18, '#FB7185', 'BOSS');
+              b.attackTimer = Math.max(0.85, 1.35 - game.levelIndex * 0.1);
+            } else {
+              [-0.22, 0, 0.22].forEach((offset) => {
+                const a = baseAng + offset;
+                spawnProjectile('ENEMY', b.x - b.radius * 0.85, b.y, Math.cos(a) * 350, Math.sin(a) * 350, 10, 20, '#FFD166', 'BOSS');
+              });
+              if (game.enemies.length < 2 && Math.random() < 0.3) {
+                spawnEnemy();
+              }
+              b.attackTimer = Math.max(0.95, 1.45 - game.levelIndex * 0.1);
+            }
+          }
+        }
+      }
+
+      function updateBossState() {
+        const b = game.boss;
+        if (!b) return;
+        const ratio = Math.max(0, b.hp / b.maxHp);
+        document.getElementById('boss-hp-bar').style.width = `${ratio * 100}%`;
+
+        if (b.type === 'VIRUS_OVERLORD') {
+          const newPhase = ratio <= 0.33 ? 3 : ratio <= 0.66 ? 2 : 1;
+          if (newPhase !== b.phase) {
+            b.phase = newPhase;
+            document.getElementById('boss-phase-text').textContent = `FASE ${b.phase} / 3`;
+            spawnParticles(b.x, b.y, '#FFD166', 24, 240);
+            game.screenShake = 0.35;
+          }
+        } else {
+          const newPhase = ratio <= 0.5 ? 2 : 1;
+          if (newPhase !== b.phase) {
+            b.phase = newPhase;
+            document.getElementById('boss-phase-text').textContent = 'FASE 2 (MARAH)';
+            spawnParticles(b.x, b.y, '#FFD166', 20, 200);
+          }
+        }
+
+        if (b.hp <= 0) {
+          // Boss Kalah!
+          const isFinal = b.type === 'VIRUS_OVERLORD';
+          const bossPoints = isFinal ? 2000 : 500;
+          addScore(bossPoints, b.x, b.y, '#FFD166');
+          spawnParticles(b.x, b.y, '#FFD166', 45, 320);
+          spawnParticles(b.x, b.y, '#F05252', 35, 280);
+          game.screenShake = 0.65;
+          game.levelKills++;
+          game.totalKills++;
+          game.boss = null;
+          document.getElementById('boss-hud').classList.remove('active');
+          sound.levelComplete();
+
+          // Bersihkan peluru musuh tersisa
+          for (let i = 0; i < MAX_PROJECTILES; i++) {
+            if (projectilePool[i].owner === 'ENEMY') projectilePool[i].active = false;
+          }
+
+          setTimeout(() => {
+            if (game.state === GAME_STATES.PLAYING) {
+              setGameState(GAME_STATES.LEVEL_COMPLETE);
+            }
+          }, 650);
+        }
+      }
+
+      function updateParallax(dt) {
+        game.bgScroll += 60 * dt;
+        game.bgCellsFar.forEach((c) => {
+          c.x -= c.speed * dt;
+          c.rot += c.rotSpd * dt;
+          if (c.x < -60) {
+            c.x = LOGIC_W + 60;
+            c.y = ARENA_TOP + Math.random() * (ARENA_BOTTOM - ARENA_TOP);
+          }
+        });
+        game.bgCellsNear.forEach((c) => {
+          c.x -= c.speed * dt;
+          c.rot += c.rotSpd * dt;
+          if (c.x < -80) {
+            c.x = LOGIC_W + 80;
+            c.y = ARENA_TOP + Math.random() * (ARENA_BOTTOM - ARENA_TOP);
+          }
+        });
+      }
+
+      function updateHUD() {
+        const lvl = LEVELS_DATA[game.levelIndex];
+        document.getElementById('hud-level-badge').textContent = `Lv. ${lvl.id}`;
+        document.getElementById('hud-score').textContent = game.score.toLocaleString('id-ID');
+        document.getElementById('hud-highscore').textContent = game.highScore.toLocaleString('id-ID');
+
+        const comboBadge = document.getElementById('hud-combo-badge');
+        if (game.combo > 1) {
+          comboBadge.style.display = 'inline-block';
+          comboBadge.textContent = `x${game.combo}`;
+        } else {
+          comboBadge.style.display = 'none';
+        }
+
+        const pct = game.bossSpawned
+          ? 100
+          : Math.min(100, Math.round(((game.wave - 1 + game.waveProgress / game.waveTarget) / lvl.waves) * 100));
+        document.getElementById('hud-progress-bar').style.width = `${pct}%`;
+        document.getElementById('hud-wave-text').textContent = game.bossSpawned
+          ? 'BOSS'
+          : `${game.wave}/${lvl.waves}`;
+
+        document.getElementById('hud-timer').textContent = formatTime(game.levelTime);
+
+        const hpPct = Math.max(0, (player.hp / player.maxHp) * 100);
+        const hpBar = document.getElementById('hud-hp-bar');
+        hpBar.style.width = `${hpPct}%`;
+        hpBar.style.background =
+          hpPct > 50
+            ? 'linear-gradient(90deg, #4ADE80, #27B8FF)'
+            : hpPct > 25
+            ? 'linear-gradient(90deg, #FBBF24, #F59E0B)'
+            : 'linear-gradient(90deg, #F05252, #DC2626)';
+
+        let hearts = '';
+        for (let i = 0; i < 3; i++) {
+          hearts += i < player.lives ? '❤️' : '🖤';
+        }
+        document.getElementById('hud-lives').textContent = hearts;
+
+        const weaponNames = {
+          BASIC: 'BASIC BLASTER',
+          DOUBLE: `DUAL (${Math.ceil(player.weaponTimer)}s)`,
+          ROCKET: `ROCKET (${Math.ceil(player.weaponTimer)}s)`
+        };
+        document.getElementById('hud-weapon').textContent = weaponNames[player.weapon];
+
+        const buffs = [];
+        if (player.shieldTimer > 0) buffs.push(`🛡️ ${Math.ceil(player.shieldTimer)}s`);
+        if (player.rapidTimer > 0) buffs.push(`🔋 ${Math.ceil(player.rapidTimer)}s`);
+        if (player.turboTimer > 0) buffs.push(`⏩ ${Math.ceil(player.turboTimer)}s`);
+        if (game.freezeTimer > 0) buffs.push(`❄️ ${Math.ceil(game.freezeTimer)}s`);
+        document.getElementById('hud-buffs').textContent = buffs.join(' • ');
+      }
+
+      /* --------------------------------------------------------------------------
+         11. RENDERING PIPELINE (2D CARTOON ARCADE GRAPHICS)
+         -------------------------------------------------------------------------- */
+      function render() {
+        const lvl = LEVELS_DATA[game.levelIndex];
+        ctx.save();
+
+        // Efek getar kamera saat ledakan / terkena damage
+        if (game.screenShake > 0 && game.state === GAME_STATES.PLAYING) {
+          const mag = game.screenShake * 16;
+          ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+        }
+
+        // 1. Background Gradien Dunia Mikroskopis
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, LOGIC_H);
+        bgGrad.addColorStop(0, lvl.bgTop);
+        bgGrad.addColorStop(0.5, '#101B35');
+        bgGrad.addColorStop(1, lvl.bgBottom);
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, LOGIC_W, LOGIC_H);
+
+        // 2. Parallax Sel Darah Merah (Lapisan Jauh)
+        game.bgCellsFar.forEach((c) => drawRedBloodCell(c, 0.25));
+
+        // 3. Dinding Pembuluh Darah Atas & Bawah Bergelombang
+        drawVesselWalls(lvl);
+
+        // 4. Parallax Sel Darah Merah (Lapisan Dekat)
+        game.bgCellsNear.forEach((c) => drawRedBloodCell(c, 0.42));
+
+        // 5. Helper Fagosit (Makrofag) & Antibodi Y
+        game.phagocytes.forEach(drawPhagocyte);
+        game.antibodies.forEach(drawAntibody);
+
+        // 6. Power-ups / Boosts
+        game.powerups.forEach(drawPowerup);
+
+        // 7. Enemies
+        game.enemies.forEach(drawEnemy);
+
+        // 8. Boss
+        if (game.boss) {
+          drawBoss(game.boss);
+        }
+
+        // 9. Projectiles
+        for (let i = 0; i < MAX_PROJECTILES; i++) {
+          if (projectilePool[i].active) {
+            drawProjectile(projectilePool[i]);
+          }
+        }
+
+        // 10. Main Character WBC-01
+        if (game.state !== GAME_STATES.GAME_OVER) {
+          drawWBC01(player);
+        }
+
+        // 11. Partikel Ledakan & Busur Petir Plasma Nova
+        game.lightningArcs.forEach((arc) => {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, arc.life * 3);
+          ctx.strokeStyle = '#C084FC';
+          ctx.lineWidth = 7;
+          ctx.shadowColor = '#E879F9';
+          ctx.shadowBlur = 14;
+          ctx.beginPath();
+          ctx.moveTo(arc.x1, arc.y1);
+          const midX = (arc.x1 + arc.x2) / 2 + (Math.random() - 0.5) * 34;
+          const midY = (arc.y1 + arc.y2) / 2 + (Math.random() - 0.5) * 34;
+          ctx.lineTo(midX, midY);
+          ctx.lineTo(arc.x2, arc.y2);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#FEF08A';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        for (let i = 0; i < MAX_PARTICLES; i++) {
+          const pt = particlePool[i];
+          if (!pt.active) continue;
+          ctx.save();
+          ctx.globalAlpha = pt.alpha;
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 12. Floating Score & Edu Popups
+        game.floatingTexts.forEach((ft) => {
+          const alpha = Math.max(0, 1 - ft.life / ft.maxLife);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.font = '700 18px Fredoka, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = '#091022';
+          ctx.strokeText(ft.text, ft.x, ft.y);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
+        });
+
+        ctx.restore();
+      }
+
+      function drawRedBloodCell(cell, alpha) {
+        ctx.save();
+        ctx.translate(cell.x, cell.y);
+        ctx.rotate(cell.rot);
+        ctx.globalAlpha = alpha;
+
+        // Badan cakram bikonkaf sel darah merah
+        ctx.fillStyle = '#F05252';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, cell.rx, cell.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cekungan tengah eritrosit
+        ctx.fillStyle = '#991B1B';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, cell.rx * 0.55, cell.ry * 0.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Kilau kartun
+        ctx.strokeStyle = '#FCA5A5';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, cell.rx * 0.72, -2.5, -0.8);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawVesselWalls(lvl) {
+        // Dinding Pembuluh Darah Atas Berlapis Organik (Sesuai Panel 8 & 9 Storyboard)
+        ctx.fillStyle = lvl.wallColor;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        for (let x = 0; x <= LOGIC_W + 40; x += 40) {
+          const wave = Math.sin((x + game.bgScroll) * 0.014) * 10;
+          ctx.lineTo(x, ARENA_TOP + wave);
+        }
+        ctx.lineTo(LOGIC_W, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        // Lapisan dalam pembuluh darah atas yang lebih terang & halus
+        ctx.strokeStyle = lvl.wallHighlight;
+        ctx.lineWidth = 8;
+        ctx.globalAlpha = 0.45;
+        ctx.beginPath();
+        for (let x = 0; x <= LOGIC_W + 40; x += 40) {
+          const wave = Math.sin((x + game.bgScroll) * 0.014) * 10;
+          if (x === 0) ctx.moveTo(x, ARENA_TOP + wave - 5);
+          else ctx.lineTo(x, ARENA_TOP + wave - 5);
+        }
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        ctx.strokeStyle = lvl.wallHighlight;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        for (let x = 0; x <= LOGIC_W + 40; x += 40) {
+          const wave = Math.sin((x + game.bgScroll) * 0.014) * 10;
+          if (x === 0) ctx.moveTo(x, ARENA_TOP + wave);
+          else ctx.lineTo(x, ARENA_TOP + wave);
+        }
+        ctx.stroke();
+
+        // Dinding Pembuluh Darah Bawah Berlapis Organik
+        ctx.fillStyle = lvl.wallColor;
+        ctx.beginPath();
+        ctx.moveTo(0, LOGIC_H);
+        for (let x = 0; x <= LOGIC_W + 40; x += 40) {
+          const wave = Math.cos((x + game.bgScroll) * 0.014) * 10;
+          ctx.lineTo(x, ARENA_BOTTOM + wave);
+        }
+        ctx.lineTo(LOGIC_W, LOGIC_H);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = lvl.wallHighlight;
+        ctx.lineWidth = 8;
+        ctx.globalAlpha = 0.45;
+        ctx.beginPath();
+        for (let x = 0; x <= LOGIC_W + 40; x += 40) {
+          const wave = Math.cos((x + game.bgScroll) * 0.014) * 10;
+          if (x === 0) ctx.moveTo(x, ARENA_BOTTOM + wave + 5);
+          else ctx.lineTo(x, ARENA_BOTTOM + wave + 5);
+        }
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        ctx.strokeStyle = lvl.wallHighlight;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        for (let x = 0; x <= LOGIC_W + 40; x += 40) {
+          const wave = Math.cos((x + game.bgScroll) * 0.014) * 10;
+          if (x === 0) ctx.moveTo(x, ARENA_BOTTOM + wave);
+          else ctx.lineTo(x, ARENA_BOTTOM + wave);
+        }
+        ctx.stroke();
+      }
+
+      function drawWBC01(p) {
+        if (p.invulnTimer > 0 && Math.floor(p.invulnTimer * 18) % 2 === 0 && p.shieldTimer <= 0) {
+          return; // Efek berkedip saat kebal sesaat
+        }
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+
+        // Squash & stretch organik saat bergerak
+        const bobX = Math.cos(p.animPhase) * 0.05;
+        const bobY = Math.sin(p.animPhase) * 0.05;
+        ctx.scale(1 + bobX, 1 - bobY);
+
+        // Aura Rapid Defense jika aktif
+        if (p.rapidTimer > 0) {
+          ctx.strokeStyle = '#FFD166';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([8, 6]);
+          ctx.beginPath();
+          ctx.arc(0, 0, p.radius + 9, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Kaki Pseudopodia kecil
+        const step = Math.sin(p.animPhase) * 5;
+        ctx.fillStyle = '#BFDBFE';
+        ctx.strokeStyle = '#1E3A8A';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(-8 + step, p.radius - 1, 8, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#93C5FD';
+        ctx.beginPath();
+        ctx.ellipse(8 - step, p.radius - 1, 8, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Tangan kiri kecil di belakang
+        ctx.fillStyle = '#DBEAFE';
+        ctx.beginPath();
+        ctx.arc(-p.radius + 1, 4, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Badan Sel Darah Putih Bulat Fluffy Organik (Sesuai Storyboard Panel 4, 5, 8, 9)
+        const grad = ctx.createRadialGradient(-8, -10, 4, 0, 0, p.radius + 4);
+        grad.addColorStop(0, '#FFFFFF');
+        grad.addColorStop(0.68, '#EFF6FF');
+        grad.addColorStop(1, '#93C5FD');
+
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = '#1E3A8A';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        const lobes = 9;
+        for (let i = 0; i <= lobes * 4; i++) {
+          const a = (i / (lobes * 4)) * Math.PI * 2;
+          const r = p.radius + Math.abs(Math.sin(a * (lobes / 2) + p.animPhase * 0.4)) * 3.2;
+          const vx = Math.cos(a) * r;
+          const vy = Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(vx, vy);
+          else ctx.lineTo(vx, vy);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Bercak Inti Sel (Nucleus) lembut di bagian kiri
+        ctx.fillStyle = 'rgba(147, 197, 253, 0.72)';
+        ctx.beginPath();
+        ctx.arc(-11, -9, 6.5, 0, Math.PI * 2);
+        ctx.arc(-13, 6, 5, 0, Math.PI * 2);
+        ctx.arc(-3, -15, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Ekspresi Wajah (Percaya diri vs Terkena Serangan)
+        if (p.hitAnimTimer > 0) {
+          // Mata >< kesakitan
+          ctx.strokeStyle = '#091022';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(0, -6); ctx.lineTo(6, -2); ctx.lineTo(0, 2);
+          ctx.moveTo(18, -6); ctx.lineTo(12, -2); ctx.lineTo(18, 2);
+          ctx.stroke();
+          // Mulut kaget
+          ctx.fillStyle = '#F05252';
+          ctx.beginPath();
+          ctx.arc(9, 10, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Mata Kartun Besar Putih + Iris Hitam (Sesuai Storyboard)
+          ctx.fillStyle = '#FFFFFF';
+          ctx.strokeStyle = '#0F172A';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(2, -3, 5.2, 6.4, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.ellipse(16, -3, 5.2, 6.4, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#0F172A';
+          ctx.beginPath();
+          ctx.ellipse(3.2, -2.5, 3.2, 4.2, 0, 0, Math.PI * 2);
+          ctx.ellipse(15.2, -2.5, 3.2, 4.2, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.arc(4.2, -4.5, 1.5, 0, Math.PI * 2);
+          ctx.arc(16.2, -4.5, 1.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Alis Biru Tua Menukik Tajam
+          ctx.strokeStyle = '#1E3A8A';
+          ctx.lineWidth = 3.4;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-4, -11); ctx.lineTo(7, -6);
+          ctx.moveTo(22, -11); ctx.lineTo(11, -6);
+          ctx.stroke();
+
+          // Mulut Tegas
+          ctx.strokeStyle = '#0F172A';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.arc(9.5, 10, 4.5, 1.15 * Math.PI, 1.85 * Math.PI);
+          ctx.stroke();
+        }
+
+        // Tangan Blaster Energi di kanan
+        const recoil = p.shootAnimTimer > 0 ? -4 : 0;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#1E3A8A';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(p.radius - 1 + recoil, 5, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = p.weapon === 'ROCKET' ? '#F05252' : p.weapon === 'DOUBLE' ? '#FFD166' : '#38BDF8';
+        ctx.beginPath();
+        ctx.arc(p.radius + 6 + recoil, 5, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Perisai Antibodi Hexagonal (Jika Aktif)
+        if (p.shieldTimer > 0) {
+          ctx.strokeStyle = '#27B8FF';
+          ctx.fillStyle = 'rgba(39, 184, 255, 0.18)';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, p.radius + 15, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Pola segi enam honeycomb di sekeliling perisai
+          ctx.strokeStyle = 'rgba(83, 240, 229, 0.55)';
+          ctx.lineWidth = 1.6;
+          for (let h = 0; h < 6; h++) {
+            const ang = (h * Math.PI) / 3 + p.animPhase * 0.12;
+            const hx = Math.cos(ang) * (p.radius + 6);
+            const hy = Math.sin(ang) * (p.radius + 6);
+            ctx.beginPath();
+            for (let s = 0; s < 6; s++) {
+              const sa = (s * Math.PI) / 3;
+              const sx = hx + Math.cos(sa) * 7;
+              const sy = hy + Math.sin(sa) * 7;
+              if (s === 0) ctx.moveTo(sx, sy);
+              else ctx.lineTo(sx, sy);
+            }
+            ctx.closePath();
+            ctx.stroke();
+          }
+        }
+
+        ctx.restore();
+      }
+
+      function drawProjectile(p) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 14;
+
+        if (p.style === 'ROCKET') {
+          // Proyektil Roket Bio-Blaster
+          ctx.fillStyle = '#F8FAFC';
+          ctx.strokeStyle = '#991B1B';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 15, 7, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#F05252';
+          ctx.beginPath();
+          ctx.arc(8, 0, 6.5, -Math.PI / 2, Math.PI / 2);
+          ctx.fill();
+          ctx.fillStyle = '#FFD166';
+          ctx.beginPath();
+          ctx.moveTo(-14, -4);
+          ctx.lineTo(-24 - Math.random() * 6, 0);
+          ctx.lineTo(-14, 4);
+          ctx.closePath();
+          ctx.fill();
+        } else if (p.owner === 'PLAYER') {
+          // Komet / Panah Energi Biru Bercahaya (Sesuai Panel 8 & 9 Storyboard)
+          const tailGrad = ctx.createLinearGradient(-26, 0, 14, 0);
+          tailGrad.addColorStop(0, 'rgba(39, 184, 255, 0)');
+          tailGrad.addColorStop(0.5, p.color);
+          tailGrad.addColorStop(1, '#FFFFFF');
+          ctx.fillStyle = tailGrad;
+          ctx.beginPath();
+          ctx.moveTo(-26, 0);
+          ctx.lineTo(2, -7);
+          ctx.lineTo(15, 0);
+          ctx.lineTo(2, 7);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.ellipse(5, 0, 7, 3.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#FFFBEB';
+          ctx.beginPath();
+          ctx.arc(0, 0, p.radius * 0.45, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawEnemy(e) {
+        ctx.save();
+        ctx.translate(e.x, e.y);
+
+        // Indikator Antibodi terikat pada Antigen (Level 4–5)
+        if (e.antibodyBound) {
+          ctx.strokeStyle = '#FFD166';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(0, 0, e.radius + 7, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        if (e.type === 'VIRUS' || e.type === 'MUTANT_VIRUS') {
+          const isMutant = e.type === 'MUTANT_VIRUS';
+          const spikes = isMutant ? 12 : 10;
+          const bodyColor = e.hitFlash > 0 ? '#FFFFFF' : isMutant ? '#BE123C' : '#F05252';
+          const spikeTip = isMutant ? '#FFD166' : '#FB7185';
+
+          // Spikes Virus
+          for (let i = 0; i < spikes; i++) {
+            const a = (i / spikes) * Math.PI * 2 + e.phase * 0.25;
+            const sx = Math.cos(a) * (e.radius + 8);
+            const sy = Math.sin(a) * (e.radius + 8);
+            ctx.strokeStyle = bodyColor;
+            ctx.lineWidth = isMutant ? 5 : 4;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * (e.radius - 3), Math.sin(a) * (e.radius - 3));
+            ctx.lineTo(sx, sy);
+            ctx.stroke();
+
+            ctx.fillStyle = spikeTip;
+            ctx.beginPath();
+            ctx.arc(sx, sy, isMutant ? 4.5 : 3.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Badan Bulat Virus
+          ctx.fillStyle = bodyColor;
+          ctx.strokeStyle = '#450A0A';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(0, 0, e.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Mata Garang
+          drawCartoonAngryEyes(-6, -3, isMutant ? '#FFD166' : '#FFFFFF');
+        } else if (e.type === 'BACTERIA') {
+          const bodyColor = e.hitFlash > 0 ? '#FFFFFF' : '#4ADE80';
+          // Rambut Flagela / Silia di sekeliling kapsul (Sesuai Panel 4 & 8 Storyboard)
+          ctx.strokeStyle = '#86EFAC';
+          ctx.lineWidth = 2.5;
+          ctx.lineCap = 'round';
+          for (let f = -2; f <= 2; f++) {
+            const fx = f * 9;
+            const wave = Math.sin(e.phase * 2 + f) * 4;
+            ctx.beginPath();
+            ctx.moveTo(fx, -e.radius * 0.62);
+            ctx.lineTo(fx + wave, -e.radius * 0.62 - 7);
+            ctx.moveTo(fx, e.radius * 0.62);
+            ctx.lineTo(fx - wave, e.radius * 0.62 + 7);
+            ctx.stroke();
+          }
+          // Ekor flagela utama di kanan
+          ctx.beginPath();
+          ctx.moveTo(e.radius, 0);
+          ctx.quadraticCurveTo(e.radius + 14, Math.sin(e.phase * 2) * 10, e.radius + 26, -Math.sin(e.phase * 2) * 8);
+          ctx.stroke();
+
+          // Kapsul Batang Bakteri Hijau Cerah
+          ctx.fillStyle = bodyColor;
+          ctx.strokeStyle = '#065F46';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.roundRect(-e.radius, -e.radius * 0.65, e.radius * 2, e.radius * 1.3, 16);
+          ctx.fill();
+          ctx.stroke();
+
+          // Bintik-bintik organik di punggung bakteri
+          ctx.fillStyle = '#16A34A';
+          ctx.beginPath();
+          ctx.arc(4, -5, 3, 0, Math.PI * 2);
+          ctx.arc(13, 3, 3.5, 0, Math.PI * 2);
+          ctx.arc(16, -6, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          drawCartoonAngryEyes(-9, -1, '#FFFFFF');
+        } else if (e.type === 'PARASITE') {
+          const bodyColor = e.hitFlash > 0 ? '#FFFFFF' : '#A855F7';
+          ctx.fillStyle = bodyColor;
+          ctx.strokeStyle = '#3B0764';
+          ctx.lineWidth = 3;
+
+          // Bentuk Organik Multi-Lobus Berdenyut (Sesuai Panel 4 Storyboard)
+          ctx.beginPath();
+          const pts = 18;
+          for (let i = 0; i <= pts; i++) {
+            const a = (i / pts) * Math.PI * 2;
+            const r = e.radius + Math.sin(a * 5 + e.phase) * 6;
+            const px = Math.cos(a) * r;
+            const py = Math.sin(a) * r;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Bintik ungu tua di tubuh parasit
+          ctx.fillStyle = '#6B21A8';
+          ctx.beginPath();
+          ctx.arc(8, -7, 4, 0, Math.PI * 2);
+          ctx.arc(11, 6, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          drawCartoonAngryEyes(-7, -2, '#FEF08A');
+        }
+
+        // Mini HP bar jika musuh sudah terluka
+        if (e.hp < e.maxHp) {
+          const bw = e.radius * 1.7;
+          const ratio = Math.max(0, e.hp / e.maxHp);
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+          ctx.fillRect(-bw / 2, -e.radius - 13, bw, 5);
+          ctx.fillStyle = '#4ADE80';
+          ctx.fillRect(-bw / 2, -e.radius - 13, bw * ratio, 5);
+        }
+
+        // Efek kristal es saat Cryo-Freeze aktif
+        if (game.freezeTimer > 0) {
+          ctx.fillStyle = 'rgba(125, 211, 252, 0.35)';
+          ctx.strokeStyle = '#BAE6FD';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, e.radius + 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function drawCartoonAngryEyes(ox, oy, eyeColor) {
+        ctx.fillStyle = eyeColor;
+        ctx.beginPath();
+        ctx.arc(ox, oy, 4.5, 0, Math.PI * 2);
+        ctx.arc(ox + 12, oy, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#0F172A';
+        ctx.beginPath();
+        ctx.arc(ox - 1, oy, 2.3, 0, Math.PI * 2);
+        ctx.arc(ox + 11, oy, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Alis marah menukik
+        ctx.strokeStyle = '#0F172A';
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(ox - 4, oy - 6);
+        ctx.lineTo(ox + 4, oy - 3);
+        ctx.moveTo(ox + 16, oy - 6);
+        ctx.lineTo(ox + 8, oy - 3);
+        ctx.stroke();
+      }
+
+      function drawPhagocyte(ph) {
+        ctx.save();
+        ctx.translate(ph.x, ph.y);
+        const pulse = ph.engulfAnim > 0 ? 1 + Math.sin(ph.engulfAnim * 20) * 0.14 : 1;
+        ctx.scale(pulse, pulse);
+
+        // Badan sel makrofag besar dengan pseudopodia penangkap patogen
+        ctx.fillStyle = 'rgba(147, 197, 253, 0.85)';
+        ctx.strokeStyle = '#2563EB';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        const lobes = 7;
+        for (let i = 0; i <= lobes * 6; i++) {
+          const a = (i / (lobes * 6)) * Math.PI * 2;
+          const mouthGap = Math.abs(a) < 0.45 || Math.abs(a - Math.PI * 2) < 0.45 ? -14 : 0;
+          const r = ph.radius + Math.sin(a * lobes + ph.x * 0.04) * 6 + mouthGap;
+          const px = Math.cos(a) * r;
+          const py = Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Inti sel makrofag
+        ctx.fillStyle = '#3B82F6';
+        ctx.beginPath();
+        ctx.arc(-10, -6, 11, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Label kecil
+        ctx.font = '700 11px Fredoka, sans-serif';
+        ctx.fillStyle = '#FFFFFF';
+        ctx.textAlign = 'center';
+        ctx.fillText('MAKROFAG', 0, ph.radius + 16);
+
+        ctx.restore();
+      }
+
+      function drawAntibody(ab) {
+        ctx.save();
+        ctx.translate(ab.x, ab.y);
+        ctx.rotate(ab.rot);
+
+        ctx.strokeStyle = '#FFD166';
+        ctx.shadowColor = '#F59E0B';
+        ctx.shadowBlur = 10;
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        // Bentuk Y Antibodi (Immunoglobulin)
+        ctx.beginPath();
+        ctx.moveTo(-11, -11);
+        ctx.lineTo(0, 0);
+        ctx.lineTo(11, -11);
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, 14);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawPowerup(pw) {
+        ctx.save();
+        ctx.translate(pw.x, pw.y);
+
+        const styles = {
+          ANTIBODY_Y: { bg: '#0284C7', ring: '#FDE047', glow: '#38BDF8' },
+          ENERGY_CELL: { bg: '#15803D', ring: '#86EFAC', glow: '#4ADE80' },
+          DOUBLE: { bg: '#1D4ED8', ring: '#7DD3FC', glow: '#38BDF8' },
+          SHIELD: { bg: '#0369A1', ring: '#53F0E5', glow: '#27B8FF' },
+          TURBO: { bg: '#D97706', ring: '#FEF08A', glow: '#FBBF24' },
+          HEAL: { bg: '#DC2626', ring: '#FDE047', glow: '#FB7185' },
+          EXTRA_LIFE: { bg: '#EA580C', ring: '#FEF9C3', glow: '#FACC15' },
+          ROCKET: { bg: '#B91C1C', ring: '#FDE047', glow: '#F97316' },
+          CRYO: { bg: '#0284C7', ring: '#E0F2FE', glow: '#7DD3FC' },
+          PLASMA_NOVA: { bg: '#7E22CE', ring: '#F0ABFC', glow: '#C084FC' }
+        };
+        const st = styles[pw.type] || styles.SHIELD;
+
+        // Aura luar bercahaya
+        ctx.shadowColor = st.glow;
+        ctx.shadowBlur = 16;
+        ctx.fillStyle = st.bg;
+        ctx.strokeStyle = st.ring;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, pw.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Kilau glossy atas
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+        ctx.beginPath();
+        ctx.ellipse(-4, -9, 12, 6, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Ikon spesifik per boost
+        if (pw.type === 'ANTIBODY_Y') {
+          ctx.strokeStyle = '#FDE047';
+          ctx.lineWidth = 4.5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-8, -8);
+          ctx.lineTo(0, 1);
+          ctx.lineTo(8, -8);
+          ctx.moveTo(0, 1);
+          ctx.lineTo(0, 11);
+          ctx.stroke();
+        } else if (pw.type === 'ENERGY_CELL') {
+          ctx.fillStyle = '#4ADE80';
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(-8, -9, 16, 19, 4);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#FDE047';
+          ctx.beginPath();
+          ctx.moveTo(2, -6);
+          ctx.lineTo(-4, 1);
+          ctx.lineTo(0, 1);
+          ctx.lineTo(-2, 7);
+          ctx.lineTo(4, 0);
+          ctx.lineTo(0, 0);
+          ctx.closePath();
+          ctx.fill();
+        } else if (pw.type === 'DOUBLE') {
+          ctx.fillStyle = '#F8FAFC';
+          ctx.strokeStyle = '#1E3A8A';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(-11, -8, 18, 6, 3);
+          ctx.roundRect(-7, 2, 18, 6, 3);
+          ctx.fill();
+          ctx.stroke();
+        } else if (pw.type === 'SHIELD') {
+          ctx.fillStyle = '#38BDF8';
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(0, -11);
+          ctx.lineTo(10, -6);
+          ctx.lineTo(8, 5);
+          ctx.lineTo(0, 12);
+          ctx.lineTo(-8, 5);
+          ctx.lineTo(-10, -6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (pw.type === 'TURBO') {
+          ctx.strokeStyle = '#FEF08A';
+          ctx.lineWidth = 4;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-7, -7);
+          ctx.lineTo(0, 0);
+          ctx.lineTo(-7, 7);
+          ctx.moveTo(2, -7);
+          ctx.lineTo(9, 0);
+          ctx.lineTo(2, 7);
+          ctx.stroke();
+        } else if (pw.type === 'HEAL' || pw.type === 'EXTRA_LIFE') {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.roundRect(-3, -9, 6, 18, 2);
+          ctx.roundRect(-9, -3, 18, 6, 2);
+          ctx.fill();
+        } else if (pw.type === 'ROCKET') {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 11, 5.5, -0.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#FDE047';
+          ctx.beginPath();
+          ctx.arc(5, -3, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (pw.type === 'CRYO') {
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 2.8;
+          ctx.lineCap = 'round';
+          for (let k = 0; k < 3; k++) {
+            const a = (k * Math.PI) / 3;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * -10, Math.sin(a) * -10);
+            ctx.lineTo(Math.cos(a) * 10, Math.sin(a) * 10);
+            ctx.stroke();
+          }
+        } else if (pw.type === 'PLASMA_NOVA') {
+          ctx.fillStyle = '#FDE047';
+          ctx.beginPath();
+          ctx.moveTo(3, -11);
+          ctx.lineTo(-6, 1);
+          ctx.lineTo(0, 1);
+          ctx.lineTo(-3, 11);
+          ctx.lineTo(7, -1);
+          ctx.lineTo(1, -1);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      function drawBoss(b) {
+        ctx.save();
+        ctx.translate(b.x, b.y);
+
+        // Aura fase marah / overlord
+        if (b.phase >= 2) {
+          ctx.strokeStyle = b.phase === 3 ? '#FFD166' : '#F05252';
+          ctx.lineWidth = 4;
+          ctx.setLineDash([12, 8]);
+          ctx.beginPath();
+          ctx.arc(0, 0, b.radius + 18, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        if (b.type === 'BACTERIAL_GIANT') {
+          // Visual Bacterial Giant Hijau Berlekuk Sesuai Storyboard Panel 9
+          const bodyColor = b.hitFlash > 0 ? '#FFFFFF' : '#65A30D';
+          const innerColor = b.hitFlash > 0 ? '#FFFFFF' : '#84CC16';
+
+          // Duri/tonjolan hijau di sekeliling
+          const spikes = 12;
+          for (let i = 0; i < spikes; i++) {
+            const a = (i / spikes) * Math.PI * 2 + b.moveTimer * 0.4;
+            const sx = Math.cos(a) * (b.radius + 14);
+            const sy = Math.sin(a) * (b.radius + 14);
+            ctx.fillStyle = '#A3E635';
+            ctx.strokeStyle = '#365314';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(sx, sy, 10, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+
+          // Badan utama berlekuk organik
+          ctx.fillStyle = bodyColor;
+          ctx.strokeStyle = '#1A2E05';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          const pts = 36;
+          for (let i = 0; i <= pts; i++) {
+            const a = (i / pts) * Math.PI * 2;
+            const r = b.radius + Math.sin(a * 6 + b.moveTimer * 2) * 8;
+            const px = Math.cos(a) * r;
+            const py = Math.sin(a) * r;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Area wajah terang
+          ctx.fillStyle = innerColor;
+          ctx.beginPath();
+          ctx.arc(-8, 0, b.radius * 0.68, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Bintik bakteri
+          ctx.fillStyle = '#4D7C0F';
+          ctx.beginPath();
+          ctx.arc(32, -26, 9, 0, Math.PI * 2);
+          ctx.arc(38, 18, 11, 0, Math.PI * 2);
+          ctx.arc(14, 38, 7, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Mata & mulut garang
+          drawCartoonAngryEyes(-28, -12, '#FEF08A');
+          ctx.fillStyle = '#1A2E05';
+          ctx.beginPath();
+          ctx.ellipse(-18, 18, 22, 11, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(-30, 10, 7, 6);
+          ctx.fillRect(-15, 10, 7, 6);
+          ctx.fillRect(-22, 22, 7, 6);
+        } else {
+          // Boss Level 2–5 (Mutant Virus, Parasite King, Virus Commander, Virus Overlord)
+          const palette = {
+            MUTANT_VIRUS_BOSS: { main: '#E11D48', spike: '#FFD166', eye: '#FEF08A' },
+            PARASITE_KING: { main: '#7E22CE', spike: '#C084FC', eye: '#FDE047' },
+            VIRUS_COMMANDER: { main: '#1D4ED8', spike: '#53F0E5', eye: '#FFD166' },
+            VIRUS_OVERLORD: { main: '#9F1239', spike: '#FFD166', eye: '#53F0E5' }
+          };
+          const pal = palette[b.type] || palette.VIRUS_OVERLORD;
+          const mainColor = b.hitFlash > 0 ? '#FFFFFF' : pal.main;
+
+          const spikes = b.type === 'VIRUS_OVERLORD' ? 16 : 12;
+          for (let i = 0; i < spikes; i++) {
+            const a = (i / spikes) * Math.PI * 2 + b.moveTimer * 0.5;
+            const sx = Math.cos(a) * (b.radius + 18);
+            const sy = Math.sin(a) * (b.radius + 18);
+            ctx.strokeStyle = mainColor;
+            ctx.lineWidth = 8;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * (b.radius - 6), Math.sin(a) * (b.radius - 6));
+            ctx.lineTo(sx, sy);
+            ctx.stroke();
+
+            ctx.fillStyle = pal.spike;
+            ctx.beginPath();
+            ctx.arc(sx, sy, 8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.fillStyle = mainColor;
+          ctx.strokeStyle = '#091022';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.arc(0, 0, b.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Mahkota untuk Parasite King / Virus Overlord
+          if (b.type === 'PARASITE_KING' || b.type === 'VIRUS_OVERLORD') {
+            ctx.fillStyle = '#FFD166';
+            ctx.strokeStyle = '#78350F';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(-26, -b.radius + 6);
+            ctx.lineTo(-32, -b.radius - 22);
+            ctx.lineTo(-10, -b.radius - 8);
+            ctx.lineTo(0, -b.radius - 28);
+            ctx.lineTo(10, -b.radius - 8);
+            ctx.lineTo(32, -b.radius - 22);
+            ctx.lineTo(26, -b.radius + 6);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+
+          drawCartoonAngryEyes(-22, -10, pal.eye);
+          ctx.strokeStyle = '#091022';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(-14, 22, 16, 1.15 * Math.PI, 1.85 * Math.PI);
+          ctx.stroke();
+        }
+
+        // Efek es Cryo-Freeze pada Boss
+        if (game.freezeTimer > 0) {
+          ctx.fillStyle = 'rgba(125, 211, 252, 0.32)';
+          ctx.strokeStyle = '#BAE6FD';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(0, 0, b.radius + 8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      /* --------------------------------------------------------------------------
+         12. LEVEL SELECT GRID & BUTTON EVENT HANDLERS
+         -------------------------------------------------------------------------- */
+      function buildLevelSelectCards() {
+        const grid = document.getElementById('level-select-grid');
+        if (!grid) return;
+
+        const cardThemes = [
+          { bg: 'linear-gradient(180deg, #991B1B 0%, #450A0A 100%)', icon: '🦠', title: 'Bloodstream Valley' },
+          { bg: 'linear-gradient(180deg, #1D4ED8 0%, #172554 100%)', icon: '🧬', title: 'Virus Invasion' },
+          { bg: 'linear-gradient(180deg, #0F766E 0%, #042F2E 100%)', icon: '🧫', title: 'Phagocyte Arena' },
+          { bg: 'linear-gradient(180deg, #4338CA 0%, #1E1B4B 100%)', icon: '🛡️', title: 'Antibody Fortress' },
+          { bg: 'linear-gradient(180deg, #9D174D 0%, #3B0764 100%)', icon: '👑', title: 'Final Immune Battle' }
+        ];
+
+        grid.innerHTML = '';
+        LEVELS_DATA.forEach((lvl, idx) => {
+          const theme = cardThemes[idx];
+          const card = document.createElement('div');
+          card.className = 'level-card' + (lvl.id === game.unlockedLevel ? ' featured' : '');
+          card.style.background = theme.bg;
+          card.innerHTML = `
+            <div style="font-size:32px;margin-top:4px;">${theme.icon}</div>
+            <div class="level-card-num">${lvl.id}</div>
+            <div style="font-family:var(--font-display);font-size:14px;line-height:1.25;color:#F8FAFC;padding:0 4px;">
+              ${theme.title}
+            </div>
+            <div style="font-size:11px;font-weight:800;color:#FDE047;margin-top:6px;">
+              BOSS: ${lvl.bossName}
+            </div>
+          `;
+          card.addEventListener('click', () => {
+            startGame(lvl.id, false);
+          });
+          grid.appendChild(card);
+        });
+      }
+
+      // Menu & Modal Buttons
+      document.getElementById('btn-play').addEventListener('click', () => startGame(1, false));
+      document.getElementById('btn-how-to-play').addEventListener('click', () => {
+        sound.unlock();
+        screens.HOWTO.classList.add('active');
+      });
+      document.getElementById('btn-science-guide').addEventListener('click', () => {
+        sound.unlock();
+        screens.SCIENCE.classList.add('active');
+      });
+      document.getElementById('btn-level-select').addEventListener('click', () => {
+        sound.unlock();
+        buildLevelSelectCards();
+        screens.LEVELS.classList.add('active');
+      });
+
+      document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          screens.LEVELS.classList.remove('active');
+          screens.HOWTO.classList.remove('active');
+          screens.SCIENCE.classList.remove('active');
+        });
+      });
+
+      // Sound Toggle Buttons
+      ['btn-menu-sound', 'btn-pause-sound', 'hud-sound-btn'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('click', () => {
+            sound.toggle();
+            syncSoundButtons();
+          });
+        }
+      });
+
+      // Pause & Resume Buttons
+      document.getElementById('hud-pause-btn').addEventListener('click', () => {
+        if (game.state === GAME_STATES.PLAYING) {
+          setGameState(GAME_STATES.PAUSED);
+        }
+      });
+      document.getElementById('btn-resume').addEventListener('click', () => {
+        if (game.state === GAME_STATES.PAUSED) {
+          setGameState(GAME_STATES.PLAYING);
+        }
+      });
+      document.getElementById('btn-restart-level').addEventListener('click', () => {
+        game.score = game.levelScoreStart;
+        startGame(game.levelIndex + 1, true);
+      });
+      document.getElementById('btn-pause-menu').addEventListener('click', () => {
+        setGameState(GAME_STATES.MENU);
+      });
+
+      // Level Complete -> Bio Knowledge -> Next Level
+      document.getElementById('btn-open-bioknowledge').addEventListener('click', () => {
+        document.getElementById('lc-stage-summary').style.display = 'none';
+        document.getElementById('lc-stage-knowledge').style.display = 'block';
+      });
+      document.getElementById('btn-next-level').addEventListener('click', () => {
+        advanceAfterLevelComplete();
+      });
+
+      // Game Over & Victory Buttons
+      document.getElementById('btn-retry').addEventListener('click', () => {
+        game.score = game.levelScoreStart;
+        player.lives = 3;
+        startGame(game.levelIndex + 1, true);
+      });
+      document.getElementById('btn-go-menu').addEventListener('click', () => {
+        setGameState(GAME_STATES.MENU);
+      });
+      document.getElementById('btn-play-again').addEventListener('click', () => {
+        startGame(1, false);
+      });
+      document.getElementById('btn-vic-menu').addEventListener('click', () => {
+        setGameState(GAME_STATES.MENU);
+      });
+
+      /* --------------------------------------------------------------------------
+         13. MAIN REQUESTANIMATIONFRAME GAME LOOP
+         -------------------------------------------------------------------------- */
+      let lastTimestamp = 0;
+
+      function gameLoop(timestamp) {
+        if (!lastTimestamp) lastTimestamp = timestamp;
+        const rawDt = (timestamp - lastTimestamp) / 1000;
+        lastTimestamp = timestamp;
+        const dt = Math.min(0.05, Math.max(0, rawDt));
+
+        update(dt);
+        render();
+        requestAnimationFrame(gameLoop);
+      }
+
+      function bootGame() {
+        buildLevelSelectCards();
+        syncSoundButtons();
+        setGameState(GAME_STATES.MENU);
+        requestAnimationFrame(gameLoop);
+      }
+
+      if (document.readyState === 'complete') {
+        bootGame();
+      } else {
+        window.addEventListener('load', bootGame);
+      }
+    })();
+  </script>
+</body>
+</html>
