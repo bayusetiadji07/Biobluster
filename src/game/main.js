@@ -1,5 +1,7 @@
 import { createRenderer3D } from './renderer3d.js';
 import { pickQuestions } from './quiz.js';
+import { DEFAULT_UPGRADES, DIFFICULTIES, HEROES, MAX_UPGRADE, UPGRADES, heroFace, upgradeCost, upgradeValue } from './progression.js';
+import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missionTitle } from './missions.js';
 
 /**
  * ============================================================================
@@ -30,6 +32,10 @@ import { pickQuestions } from './quiz.js';
     COINS: 'bioblaster_coins_v2',
     GEMS: 'bioblaster_gems_v2',
     UPGRADES: 'bioblaster_upgrades_v2',
+    DIFFICULTY: 'bioblaster_difficulty_v3',
+    HERO: 'bioblaster_hero_v3',
+    HEROES_OWNED: 'bioblaster_heroes_owned_v3',
+    BONUS: 'bioblaster_bonus_v3',
     SOUND_ENABLED: 'bioblaster_sound_v2',
     TOUCH_PREF: 'bioblaster_touch_v2',
     CAMERA: 'bioblaster_camera_v3',
@@ -162,6 +168,7 @@ import { pickQuestions } from './quiz.js';
       bossType: 'VIRUS_OVERLORD',
       bossName: 'VIRUS OVERLORD',
       bossHp: 1580,
+      triPhase: true,
       hasPhagocytes: true,
       hasAntibodies: true,
       startTip: 'Pertahanan nonspesifik (Makrofag) & spesifik (Antibodi Y) bersinergi melawan Virus Overlord!',
@@ -171,7 +178,8 @@ import { pickQuestions } from './quiz.js';
         relation: 'Hubungan Gameplay: Seluruh elemen pertahanan—leukosit WBC-01, fagosit, dan antibodi—bersatu mengalahkan Virus Overlord!',
         svg: `<svg width="100" height="100" viewBox="0 0 120 120"><circle cx="60" cy="60" r="46" fill="none" stroke="#53F0E5" stroke-width="4" stroke-dasharray="8 4"/><circle cx="60" cy="62" r="28" fill="#E0F2FE" stroke="#27B8FF" stroke-width="4"/><path d="M84 30L94 42L104 30M94 42V58" stroke="#FFD166" stroke-width="5" stroke-linecap="round" fill="none"/></svg>`
       }
-    }
+    },
+    ...EXTRA_LEVELS
   ];
 
   /* --------------------------------------------------------------------------
@@ -540,7 +548,14 @@ import { pickQuestions } from './quiz.js';
     starsByLevel: loadJSON(STORAGE_KEYS.STARS, {}),
     coins: parseInt(storage.getItem(STORAGE_KEYS.COINS) || '100', 10),
     gems: parseInt(storage.getItem(STORAGE_KEYS.GEMS) || '5', 10),
-    upgrades: loadJSON(STORAGE_KEYS.UPGRADES, { dmg: 1, rate: 1, hp: 1 }),
+    upgrades: { ...DEFAULT_UPGRADES, ...loadJSON(STORAGE_KEYS.UPGRADES, {}) },
+    difficulty: DIFFICULTIES[storage.getItem(STORAGE_KEYS.DIFFICULTY)] ? storage.getItem(STORAGE_KEYS.DIFFICULTY) : 'NORMAL',
+    ownedHeroes: ['WBC', ...loadJSON(STORAGE_KEYS.HEROES_OWNED, []).filter((id) => id !== 'WBC')],
+    heroId: storage.getItem(STORAGE_KEYS.HERO) || 'WBC',
+    bonusByLevel: loadJSON(STORAGE_KEYS.BONUS, {}),
+    mission: { type: 'WAVES', target: 0, progress: 0, bonus: [] },
+    infection: 0,
+    run: { livesLost: 0, powerups: 0, maxCombo: 1, escaped: 0, maxInfection: 0, time: 0 },
     levelIndex: 0,
     levelScoreStart: 0,
     levelCoinsEarned: 0,
@@ -574,6 +589,14 @@ import { pickQuestions } from './quiz.js';
     cameraMode: storage.getItem(STORAGE_KEYS.CAMERA) === 'SAMPING' ? 'SAMPING' : 'KEJAR',
     quality: storage.getItem(STORAGE_KEYS.QUALITY) || 'AUTO'
   };
+
+  // Siswa yang sudah menamatkan versi 5 level langsung bisa membuka Level 6
+  if ((game.starsByLevel[5] || 0) > 0 && game.unlockedLevel < 6) game.unlockedLevel = 6;
+  if (!game.ownedHeroes.includes(game.heroId)) game.heroId = 'WBC';
+
+  const currentHero = () => HEROES.find((h) => h.id === game.heroId) || HEROES[0];
+  const diff = () => DIFFICULTIES[game.difficulty];
+  const BASE_SPEED = 380;
 
   const player = {
     x: 170, y: LOGIC_H / 2, vx: 0, vy: 0, radius: 30, speed: 380,
@@ -742,6 +765,9 @@ import { pickQuestions } from './quiz.js';
     } else if (newState === GAME_STATES.PAUSED) {
       hudLayer.classList.add('active');
       screens.PAUSED.classList.add('active');
+      const lvl = LEVELS_DATA[game.levelIndex];
+      document.getElementById('pause-missions').innerHTML = missionListHTML(lvl, game.mission);
+      document.getElementById('pause-info').textContent = `Level ${lvl.id} • ${currentHero().name} • Kesulitan ${diff().label}`;
     } else if (newState === GAME_STATES.LEVEL_COMPLETE) {
       hudLayer.classList.remove('active');
       populateLevelCompleteScreen();
@@ -775,6 +801,7 @@ import { pickQuestions } from './quiz.js';
 
   function incrementCombo() {
     game.combo = Math.min(5, +(game.combo + 0.5).toFixed(1));
+    game.run.maxCombo = Math.max(game.run.maxCombo, game.combo);
     game.comboTimer = 3.5;
   }
 
@@ -823,7 +850,10 @@ import { pickQuestions } from './quiz.js';
     game.comboTimer = 0;
     game.wave = 1;
     game.waveProgress = 0;
-    game.waveTarget = 8 + lvl.id * 3;
+    game.waveTarget = 8 + Math.min(5, lvl.id) * 3;
+    game.mission = { ...MISSIONS[lvl.id], progress: 0 };
+    game.infection = 0;
+    game.run = { livesLost: 0, powerups: 0, maxCombo: 1, escaped: 0, maxInfection: 0, time: 0 };
     game.spawnTimer = 0.6;
     game.bossSpawned = false;
     game.bossDefeatedPending = false;
@@ -833,7 +863,10 @@ import { pickQuestions } from './quiz.js';
     game.freezeTimer = 0;
     game.seenHints = {};
 
-    player.maxHp = 100 + (game.upgrades.hp - 1) * 20;
+    const hero = currentHero();
+    player.maxHp = Math.round(upgradeValue(game.upgrades, 'hp') * hero.hp);
+    player.speed = BASE_SPEED * hero.speed;
+    view3d.setHero(hero, game.upgrades);
     player.x = 170;
     player.y = LOGIC_H / 2;
     player.hp = player.maxHp;
@@ -841,15 +874,22 @@ import { pickQuestions } from './quiz.js';
     player.hitAnimTimer = 0;
     player.fireCooldown = 0;
 
-    if (lvl.id === 4) {
-      player.shieldTimer = 8.0;
-    }
+    const startShield = upgradeValue(game.upgrades, 'shield') + (lvl.id === 4 ? 8 : 0);
+    player.shieldTimer = Math.max(player.shieldTimer, startShield);
 
     clearPools();
     document.getElementById('boss-hud').classList.remove('active');
     view3d.startLevel();
     setGameState(GAME_STATES.PLAYING);
     pushLiveImmuneInfo(`ZONA ${lvl.id}: ${lvl.zoneTitle.toUpperCase()}`, lvl.startTip, lvl.icon, true);
+    game.floatingTexts.push({ x: LOGIC_W / 2, y: LOGIC_H / 2 - 60, text: `MISI: ${missionTitle(game.mission, lvl.waves)}`, color: '#FDE047', life: 0, maxLife: 2.6 });
+  }
+
+  /** Daftar misi untuk layar jeda dan hasil. done = null berarti level masih berjalan. */
+  function missionListHTML(lvl, m, done = null) {
+    const row = (ok, text, tag) => `<li class="${ok ? 'done' : ''}"><span>${done ? (ok ? '✅' : '⬜') : '🎯'}</span><span>${text}</span><em>${tag}</em></li>`;
+    return row(true, missionTitle(m, lvl.waves), 'Utama')
+      + m.bonus.map((b, i) => row(done && done[i], bonusTitle(b), 'Bonus')).join('');
   }
 
   function populateLevelCompleteScreen() {
@@ -859,8 +899,16 @@ import { pickQuestions } from './quiz.js';
     const starsStr = '⭐'.repeat(starCount) + '☆'.repeat(3 - starCount);
 
     const healthBonus = Math.round(player.hp * 5);
-    const bonusCoins = 120 + lvl.id * 45 + starCount * 30;
-    const bonusGems = starCount === 3 ? 5 : 2;
+    game.run.time = game.levelTime;
+    const done = game.mission.bonus.map((b) => bonusDone(b, game.run));
+    const prevBonus = game.bonusByLevel[lvl.id] || [];
+    const newBonus = done.filter((d, i) => d && !prevBonus[i]).length;
+    game.bonusByLevel[lvl.id] = done.map((d, i) => d || !!prevBonus[i]);
+    storage.setItem(STORAGE_KEYS.BONUS, JSON.stringify(game.bonusByLevel));
+    const doneCount = done.filter(Boolean).length;
+    const bonusCoins = Math.round((120 + lvl.id * 45 + starCount * 30 + doneCount * 75) * diff().reward);
+    const bonusGems = (starCount === 3 ? 5 : 2) + newBonus * 2; // gem misi bonus hanya sekali per level
+    document.getElementById('lc-missions').innerHTML = missionListHTML(lvl, game.mission, done);
 
     game.score += healthBonus;
     game.coins += bonusCoins;
@@ -876,7 +924,7 @@ import { pickQuestions } from './quiz.js';
       storage.setItem(STORAGE_KEYS.STARS, JSON.stringify(game.starsByLevel));
     }
 
-    const nextLvlNum = Math.min(5, lvl.id + 1);
+    const nextLvlNum = Math.min(LEVELS_DATA.length, lvl.id + 1);
     if (nextLvlNum > game.unlockedLevel) {
       game.unlockedLevel = nextLvlNum;
       storage.setItem(STORAGE_KEYS.UNLOCKED_LEVEL, String(game.unlockedLevel));
@@ -997,7 +1045,9 @@ import { pickQuestions } from './quiz.js';
     const pool = lvl.enemyPool;
     const type = forcedType || pool[Math.floor(Math.random() * pool.length)];
 
-    const speedMult = 1 + (lvl.id - 1) * 0.1;
+    const late = Math.max(0, lvl.id - 5);
+    const speedMult = (1 + (Math.min(5, lvl.id) - 1) * 0.1 + late * 0.04) * diff().speed;
+    const hpMult = (1 + late * 0.08) * diff().hp;
     let x = customX !== null ? customX : FAR_X;
     let y = customY !== null ? customY : ARENA_TOP + 45 + Math.random() * (ARENA_BOTTOM - ARENA_TOP - 90);
 
@@ -1018,7 +1068,7 @@ import { pickQuestions } from './quiz.js';
 
     const cfg = configs[type];
     game.enemies.push({
-      type, x, y, baseY: y, vyBias, hp: cfg.hp, maxHp: cfg.maxHp, speed: cfg.speed,
+      type, x, y, baseY: y, vyBias, hp: Math.round(cfg.hp * hpMult), maxHp: Math.round(cfg.maxHp * hpMult), speed: cfg.speed,
       radius: cfg.radius, damage: cfg.damage, score: cfg.score, coin: cfg.coin, color: cfg.color,
       phase: Math.random() * Math.PI * 2, shootTimer: 1.5 + Math.random() * 1.4,
       hitFlash: 0, antibodyBound: false, entering: x > ENTRY_X
@@ -1039,11 +1089,12 @@ import { pickQuestions } from './quiz.js';
     const lvl = LEVELS_DATA[game.levelIndex];
     game.bossSpawned = true;
     sound.bossArrival();
+    const bossHp = Math.round(lvl.bossHp * diff().boss);
     game.screenShake = 0.45;
 
     game.boss = {
       type: lvl.bossType, name: lvl.bossName, x: FAR_X, targetX: LOGIC_W - 210,
-      y: LOGIC_H / 2, radius: 76, hp: lvl.bossHp, maxHp: lvl.bossHp,
+      y: LOGIC_H / 2, radius: 76, hp: bossHp, maxHp: bossHp, triPhase: !!lvl.triPhase, pattern: lvl.bossPattern || 'FAN',
       entering: true, phase: 1, moveTimer: 0, attackTimer: 1.4, spiralAngle: 0, hitFlash: 0
     };
 
@@ -1070,6 +1121,14 @@ import { pickQuestions } from './quiz.js';
 
   function applyPowerup(p) {
     sound.powerup();
+    if (p.type === 'ANTIGEN') {
+      addScore(80, p.x, p.y - 18, '#F0ABFC');
+      spawnParticles(p.x, p.y, '#F0ABFC', 14, 170);
+      advanceMission();
+      return;
+    }
+    game.run.powerups++;
+    if (game.mission.type === 'DEFEND' && p.type === 'HEAL') game.infection = Math.max(0, game.infection - 12);
     addScore(50, p.x, p.y - 18, '#53F0E5');
     spawnParticles(p.x, p.y, '#FFD166', 16, 185);
 
@@ -1156,7 +1215,8 @@ import { pickQuestions } from './quiz.js';
       return;
     }
 
-    player.hp = Math.max(0, player.hp - amount);
+    const hurt = Math.max(1, Math.round(amount * diff().damage * upgradeValue(game.upgrades, 'armor')));
+    player.hp = Math.max(0, player.hp - hurt);
     player.invulnTimer = 1.05;
     player.hitAnimTimer = 0.45;
     game.combo = 1;
@@ -1166,13 +1226,14 @@ import { pickQuestions } from './quiz.js';
 
     if (player.hp <= 0) {
       player.lives -= 1;
+      game.run.livesLost++;
       if (player.lives > 0) {
         player.hp = player.maxHp;
         player.invulnTimer = 2.0;
         player.shieldTimer = 3.0;
         game.floatingTexts.push({ x: player.x, y: player.y - 45, text: 'NYAWA CADANGAN AKTIF!', color: '#FFD166', life: 0, maxLife: 1.2 });
       } else {
-        setGameState(GAME_STATES.GAME_OVER);
+        endGame('Nyawa habis. Coba tingkatkan armor atau pilih tokoh lain!');
       }
     }
   }
@@ -1267,14 +1328,15 @@ import { pickQuestions } from './quiz.js';
     // Wave & Spawning
     const lvl = LEVELS_DATA[game.levelIndex];
     if (!game.bossSpawned) {
+      if (game.mission.type === 'SURVIVE') advanceMission(dt);
       game.spawnTimer -= dt;
       if (game.spawnTimer <= 0) {
         spawnEnemy();
         if (lvl.id >= 3 && Math.random() < 0.35) spawnEnemy();
-        game.spawnTimer = lvl.spawnInterval * (0.8 + Math.random() * 0.4);
+        game.spawnTimer = lvl.spawnInterval * diff().spawn * (0.8 + Math.random() * 0.4);
       }
       if (lvl.hasPhagocytes && game.phagocytes.length < 1 && Math.random() < dt * 0.18) spawnPhagocyteHelper();
-      if (lvl.hasAntibodies && game.antibodies.length < 3 && Math.random() < dt * 0.45) spawnAntibodyHelper();
+      if ((lvl.hasAntibodies || currentHero().antibody) && game.antibodies.length < 3 && Math.random() < dt * 0.45) spawnAntibodyHelper();
     }
 
     // Projectiles (Fix splash damage index shifting bug!)
@@ -1301,7 +1363,8 @@ import { pickQuestions } from './quiz.js';
 
         if (hitIndex !== -1) {
           const target = game.enemies[hitIndex];
-          target.hp -= p.damage;
+          target.hp -= shotDamage(p, target.type);
+          if (!target.antibodyBound && Math.random() < (currentHero().antibody || 0)) target.antibodyBound = true;
           target.hitFlash = 0.1;
           p.active = false;
           spawnParticles(p.x, p.y, p.style === 'ROCKET' ? '#FFD166' : '#53F0E5', p.style === 'ROCKET' ? 14 : 5, 140);
@@ -1330,7 +1393,7 @@ import { pickQuestions } from './quiz.js';
         } else if (game.boss) {
           const b = game.boss;
           if (Math.hypot(p.x - b.x, p.y - b.y) < p.radius + b.radius * 0.88) {
-            b.hp -= p.damage;
+            b.hp -= shotDamage(p, b.type);
             b.hitFlash = 0.08;
             p.active = false;
             spawnParticles(p.x, p.y, '#FFD166', p.style === 'ROCKET' ? 14 : 6, 150);
@@ -1389,6 +1452,12 @@ import { pickQuestions } from './quiz.js';
         if (player.shieldTimer > 0) {
           handleEnemyKilled(i);
           continue;
+        } else if (currentHero().eats && (e.type === 'VIRUS' || e.hp <= e.maxHp * 0.5)) {
+          sound.phagocytosis();
+          player.hp = Math.min(player.maxHp, player.hp + 5);
+          game.floatingTexts.push({ x: player.x, y: player.y - 50, text: 'FAGOSITOSIS! +5 HP', color: '#53F0E5', life: 0, maxLife: 0.85 });
+          handleEnemyKilled(i);
+          continue;
         } else {
           damagePlayer(e.damage);
           game.enemies.splice(i, 1);
@@ -1396,7 +1465,11 @@ import { pickQuestions } from './quiz.js';
         }
       }
 
-      if (e.x < -70) game.enemies.splice(i, 1);
+      if (e.x < -70) {
+        game.enemies.splice(i, 1);
+        registerEscape(e);
+        if (game.state !== GAME_STATES.PLAYING) return;
+      }
     }
 
     // Phagocytes (Level 3 & 5)
@@ -1421,7 +1494,7 @@ import { pickQuestions } from './quiz.js';
           game.totalKills++;
           game.lifetimeKills++;
           storage.setItem(STORAGE_KEYS.LIFETIME_KILLS, String(game.lifetimeKills));
-          registerWaveKill();
+          registerWaveKill(e);
         }
       }
       if (ph.x > LOGIC_W + 70) game.phagocytes.splice(i, 1);
@@ -1502,14 +1575,27 @@ import { pickQuestions } from './quiz.js';
     updateHUD();
   }
 
+  /** Kerusakan akhir satu tembakan: peluang kritis (x2) dan keunggulan tokoh. */
+  function shotDamage(p, targetType) {
+    const hero = currentHero();
+    let dmg = p.damage;
+    if (hero.antiParasite && targetType.startsWith('PARASITE')) dmg *= hero.antiParasite;
+    if (Math.random() < hero.crit + upgradeValue(game.upgrades, 'crit')) {
+      dmg *= 2;
+      game.floatingTexts.push({ x: p.x, y: p.y - 26, text: 'KRITIS!', color: '#FDE047', life: 0, maxLife: 0.5 });
+    }
+    return Math.round(dmg);
+  }
+
   function firePlayerWeapon() {
-    const rateMult = 1 - (game.upgrades.rate - 1) * 0.1;
+    const hero = currentHero();
+    const rateMult = upgradeValue(game.upgrades, 'rate') / hero.rate;
     const baseCooldown = (player.rapidTimer > 0 ? 0.12 : 0.22) * rateMult;
     player.fireCooldown = Math.max(0.08, baseCooldown);
     player.shootAnimTimer = 0.14;
     sound.shoot(player.weapon === 'ROCKET' ? 'SPREAD' : player.weapon);
 
-    const dmgBonus = 1 + (game.upgrades.dmg - 1) * 0.22;
+    const dmgBonus = upgradeValue(game.upgrades, 'dmg') * hero.dmg;
     const muzzleX = player.x + player.radius + 10;
     const muzzleY = player.y + 4;
     const speed = 780;
@@ -1545,18 +1631,55 @@ import { pickQuestions } from './quiz.js';
     game.totalKills++;
     game.lifetimeKills++;
     storage.setItem(STORAGE_KEYS.LIFETIME_KILLS, String(game.lifetimeKills));
-    registerWaveKill();
+    registerWaveKill(e);
   }
 
-  function registerWaveKill() {
+  function advanceMission(amount = 1) {
+    const m = game.mission;
+    if (game.bossSpawned || !m.target) return;
+    m.progress = Math.min(m.target, m.progress + amount);
+    if (m.progress >= m.target) {
+      game.floatingTexts.push({ x: LOGIC_W / 2, y: LOGIC_H / 2 - 40, text: 'MISI UTAMA TUNTAS!', color: '#4ADE80', life: 0, maxLife: 1.6 });
+      spawnBoss();
+    }
+  }
+
+  /** Patogen lolos: dicatat untuk misi bonus, dan menaikkan infeksi pada misi DEFEND. */
+  function registerEscape(e) {
+    if (game.bossSpawned) return;
+    game.run.escaped++;
+    if (game.mission.type !== 'DEFEND') return;
+    game.infection = Math.min(100, game.infection + ESCAPE_INFECTION[e.type] * diff().infection);
+    game.run.maxInfection = Math.max(game.run.maxInfection, game.infection);
+    game.floatingTexts.push({ x: 150, y: e.y, text: `LOLOS! INFEKSI ${Math.round(game.infection)}%`, color: '#FB7185', life: 0, maxLife: 1.1 });
+    if (game.infection >= 100) endGame('Infeksi mencapai 100%. Jangan biarkan terlalu banyak patogen lolos!');
+  }
+
+  function endGame(reason) {
+    document.getElementById('go-reason').textContent = reason;
+    setGameState(GAME_STATES.GAME_OVER);
+  }
+
+  function registerWaveKill(e) {
     if (game.bossSpawned) return;
     const lvl = LEVELS_DATA[game.levelIndex];
+    const m = game.mission;
+    if (m.type === 'HUNT') {
+      if (e.type === m.enemy) advanceMission();
+      return;
+    }
+    if (m.type === 'COLLECT') {
+      if (Math.random() < 0.75) game.powerups.push({ type: 'ANTIGEN', x: e.x, y: e.y, vx: -80, radius: 24, bobPhase: Math.random() * 6 });
+      return;
+    }
+    if (m.type === 'SURVIVE') return;
     game.waveProgress++;
     if (game.waveProgress >= game.waveTarget) {
       if (game.wave < lvl.waves) {
         game.wave++;
         game.waveProgress = 0;
-        game.waveTarget = 8 + lvl.id * 3 + game.wave * 2;
+        game.waveTarget = 8 + Math.min(5, lvl.id) * 3 + game.wave * 2;
+        game.infection = Math.max(0, game.infection - 15); // jeda antargelombang memulihkan sebagian
         game.floatingTexts.push({ x: LOGIC_W / 2, y: LOGIC_H / 2 - 40, text: `GELOMBANG ${game.wave} / ${lvl.waves}!`, color: '#53F0E5', life: 0, maxLife: 1.2 });
       } else {
         spawnBoss();
@@ -1591,7 +1714,7 @@ import { pickQuestions } from './quiz.js';
 
     b.attackTimer -= dt;
     if (b.attackTimer <= 0) {
-      if (b.type === 'VIRUS_OVERLORD') {
+      if (b.triPhase) {
         if (b.phase === 1) {
           const ang = Math.atan2(player.y - b.y, player.x - b.x);
           spawnProjectile('ENEMY', b.x - b.radius, b.y, Math.cos(ang) * 430, Math.sin(ang) * 430, 11, 20, '#F05252', 'BOSS');
@@ -1618,6 +1741,21 @@ import { pickQuestions } from './quiz.js';
         if (b.phase === 1) {
           spawnProjectile('ENEMY', b.x - b.radius, b.y, Math.cos(baseAng) * 360, Math.sin(baseAng) * 360, 10, 18, '#FB7185', 'BOSS');
           b.attackTimer = Math.max(0.85, 1.35 - game.levelIndex * 0.1);
+        } else if (b.pattern === 'RING') {
+          b.spiralAngle += 0.4;
+          for (let k = 0; k < 9; k++) {
+            const a = b.spiralAngle + (k * Math.PI * 2) / 9;
+            spawnProjectile('ENEMY', b.x, b.y, Math.cos(a) * 300, Math.sin(a) * 300, 9, 18, '#A3E635', 'BOSS');
+          }
+          b.attackTimer = 1.15;
+        } else if (b.pattern === 'SUMMON') {
+          spawnProjectile('ENEMY', b.x - b.radius, b.y, Math.cos(baseAng) * 380, Math.sin(baseAng) * 380, 11, 20, '#C084FC', 'BOSS');
+          if (game.enemies.length < 4) spawnEnemy('PARASITE', b.x - 60, b.y);
+          b.attackTimer = 1.1;
+        } else if (b.pattern === 'BURST') {
+          // Tiga tembakan beruntun yang makin cepat ke arah pemain
+          [320, 400, 480].forEach((s) => spawnProjectile('ENEMY', b.x - b.radius, b.y, Math.cos(baseAng) * s, Math.sin(baseAng) * s, 9, 18, '#38BDF8', 'BOSS'));
+          b.attackTimer = 1.0;
         } else {
           [-0.22, 0, 0.22].forEach((offset) => {
             const a = baseAng + offset;
@@ -1636,7 +1774,7 @@ import { pickQuestions } from './quiz.js';
     const ratio = Math.max(0, b.hp / b.maxHp);
     document.getElementById('boss-hp-bar').style.width = `${ratio * 100}%`;
 
-    if (b.type === 'VIRUS_OVERLORD') {
+    if (b.triPhase) {
       const newPhase = ratio <= 0.33 ? 3 : ratio <= 0.66 ? 2 : 1;
       if (newPhase !== b.phase) {
         b.phase = newPhase;
@@ -1654,7 +1792,7 @@ import { pickQuestions } from './quiz.js';
     }
 
     if (b.hp <= 0) {
-      const isFinal = b.type === 'VIRUS_OVERLORD';
+      const isFinal = b.triPhase;
       addScore(isFinal ? 2000 : 500, b.x, b.y, '#FFD166');
       spawnParticles(b.x, b.y, '#FFD166', 45, 320);
       spawnParticles(b.x, b.y, '#F05252', 35, 280);
@@ -1692,9 +1830,21 @@ import { pickQuestions } from './quiz.js';
       comboBadge.style.display = 'none';
     }
 
-    const pct = game.bossSpawned ? 100 : Math.min(100, Math.round(((game.wave - 1 + game.waveProgress / game.waveTarget) / lvl.waves) * 100));
+    const m = game.mission;
+    const waveRatio = (game.wave - 1 + game.waveProgress / game.waveTarget) / lvl.waves;
+    const pct = game.bossSpawned ? 100 : Math.min(100, Math.round((m.target ? m.progress / m.target : waveRatio) * 100));
     document.getElementById('hud-progress-bar').style.width = `${pct}%`;
-    document.getElementById('hud-wave-text').textContent = game.bossSpawned ? 'BOSS' : `${game.wave}/${lvl.waves}`;
+    document.getElementById('hud-wave-text').textContent = game.bossSpawned ? 'BOSS' : m.target ? `${Math.floor(m.progress)}/${m.target}` : `${game.wave}/${lvl.waves}`;
+    const chip = document.getElementById('hud-mission');
+    chip.style.display = game.bossSpawned ? 'none' : '';
+    chip.classList.toggle('danger', m.type === 'DEFEND' && game.infection >= 60);
+    chip.textContent = `🎯 ${{
+      COLLECT: `Antigen ${m.progress} / ${m.target}`,
+      SURVIVE: `Bertahan ${Math.ceil(m.target - m.progress)} detik lagi`,
+      HUNT: `Virus mutan ${m.progress} / ${m.target}`,
+      DEFEND: `Infeksi ${Math.round(game.infection)}% • Gelombang ${game.wave} / ${lvl.waves}`,
+      WAVES: `Gelombang ${game.wave} / ${lvl.waves}`
+    }[m.type]}`;
     document.getElementById('hud-timer').textContent = formatTime(game.levelTime);
 
     const hpPct = Math.max(0, (player.hp / player.maxHp) * 100);
@@ -1760,13 +1910,15 @@ import { pickQuestions } from './quiz.js';
       const stars = game.starsByLevel[lvl.id] || 0;
       const card = document.createElement('div');
       card.className = 'level-card' + (!unlocked ? ' locked' : lvl.id === game.unlockedLevel ? ' featured' : '');
-      card.style.background = cardThemes[idx];
+      card.style.background = cardThemes[idx % cardThemes.length];
+      const bonus = game.bonusByLevel[lvl.id] || [];
       card.innerHTML = `
         <div style="font-size:30px;">${unlocked ? lvl.icon : '🔒'}</div>
         <div class="level-card-num">${lvl.id}</div>
         <div style="font-family:var(--font-display);font-size:13.5px;color:#F8FAFC;">${lvl.zoneTitle}</div>
         <div style="font-size:14px;color:#FDE047;margin:2px 0;">${unlocked ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : 'Terkunci'}</div>
-        <div style="font-size:10.5px;font-weight:800;color:#BAE6FD;">BOSS: ${lvl.bossName}</div>
+        <div style="font-size:11.5px;font-weight:700;color:#E0F2FE;line-height:1.3;">${missionTitle(MISSIONS[lvl.id], lvl.waves)}</div>
+        <div style="font-size:11px;font-weight:800;color:#BAE6FD;margin-top:4px;">Bonus ${bonus.filter(Boolean).length} / 2</div>
       `;
       if (unlocked) {
         card.addEventListener('click', () => startGame(lvl.id, false));
@@ -1775,44 +1927,112 @@ import { pickQuestions } from './quiz.js';
     });
   }
 
+  function renderDifficulty() {
+    const wrap = document.getElementById('difficulty-options');
+    wrap.innerHTML = '';
+    Object.entries(DIFFICULTIES).forEach(([id, d]) => {
+      const btn = document.createElement('button');
+      btn.className = 'seg-btn';
+      btn.setAttribute('aria-pressed', String(id === game.difficulty));
+      btn.textContent = `${d.icon} ${d.label}`;
+      btn.addEventListener('click', () => {
+        game.difficulty = id;
+        storage.setItem(STORAGE_KEYS.DIFFICULTY, id);
+        renderDifficulty();
+      });
+      wrap.appendChild(btn);
+    });
+    document.getElementById('difficulty-desc').textContent = diff().desc;
+  }
+
+  let gearTab = 'HERO';
+  function showGearTab(tab) {
+    gearTab = tab;
+    document.querySelectorAll('[data-gear-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.gearTab === tab)));
+    document.getElementById('hero-grid').style.display = tab === 'HERO' ? '' : 'none';
+    document.getElementById('upgrade-list').style.display = tab === 'HERO' ? 'none' : '';
+  }
+
+  function syncHeroFace() {
+    document.getElementById('hud-face').innerHTML = heroFace(currentHero(), 26);
+  }
+
+  function chooseHero(hero) {
+    if (!game.ownedHeroes.includes(hero.id)) {
+      const { coins = 0, gems = 0 } = hero.price;
+      if (game.coins < coins || game.gems < gems) return;
+      game.coins -= coins;
+      game.gems -= gems;
+      game.ownedHeroes.push(hero.id);
+      storage.setItem(STORAGE_KEYS.HEROES_OWNED, JSON.stringify(game.ownedHeroes));
+      saveCurrencies();
+    }
+    game.heroId = hero.id;
+    storage.setItem(STORAGE_KEYS.HERO, hero.id);
+    sound.powerup();
+    syncHeroFace();
+    renderUpgradeModal();
+    syncMenuMeta();
+  }
+
+  function renderHeroCards() {
+    const grid = document.getElementById('hero-grid');
+    grid.innerHTML = '';
+    const bar = (label, v) => `<div class="hero-stat"><span>${label}</span><i><b style="width:${Math.min(100, Math.round(v * 62))}%"></b></i></div>`;
+    HEROES.forEach((h) => {
+      const owned = game.ownedHeroes.includes(h.id);
+      const active = game.heroId === h.id;
+      const { coins = 0, gems = 0 } = h.price || {};
+      const card = document.createElement('div');
+      card.className = 'hero-card' + (active ? ' active' : '');
+      card.innerHTML = `
+        <div class="hero-head">${heroFace(h, 62)}<div><strong>${h.name}</strong><span>${h.cell}</span><em>${h.role}</em></div></div>
+        ${bar('HP', h.hp)}${bar('Gerak', h.speed)}${bar('Serang', h.dmg)}${bar('Laju', h.rate)}
+        <p class="hero-skill">${h.skill}</p>
+        <p class="hero-fact">🧬 ${h.fact}</p>`;
+      const btn = document.createElement('button');
+      btn.className = `arcade-btn btn-sm ${active ? 'btn-blue' : owned ? 'btn-green' : 'btn-orange'}`;
+      btn.textContent = active ? '✓ DIPAKAI' : owned ? 'PAKAI' : `BUKA ${coins ? `🪙 ${coins}` : `💎 ${gems}`}`;
+      btn.disabled = active || (!owned && (game.coins < coins || game.gems < gems));
+      btn.addEventListener('click', () => chooseHero(h));
+      card.appendChild(btn);
+      grid.appendChild(card);
+    });
+  }
+
   function renderUpgradeModal() {
     document.getElementById('upg-coins-display').textContent = game.coins.toLocaleString('id-ID');
-    const avgLv = Math.floor((game.upgrades.dmg + game.upgrades.rate + game.upgrades.hp) / 3);
-    document.getElementById('upg-weapon-title').textContent = `Bio-Blaster Lv.${avgLv}`;
-    document.getElementById('upg-curr-lv').textContent = `Lv.${avgLv}`;
-    document.getElementById('upg-next-lv').textContent = avgLv < 5 ? `Lv.${avgLv + 1}` : 'MAX';
-
-    const stats = [
-      { key: 'dmg', segId: 'seg-dmg', btnId: 'btn-upg-dmg' },
-      { key: 'rate', segId: 'seg-rate', btnId: 'btn-upg-rate' },
-      { key: 'hp', segId: 'seg-hp', btnId: 'btn-upg-hp' }
-    ];
-
-    stats.forEach((st) => {
-      const lv = game.upgrades[st.key] || 1;
-      const segWrap = document.getElementById(st.segId);
-      segWrap.innerHTML = '';
-      for (let i = 1; i <= 5; i++) {
-        const div = document.createElement('div');
-        div.className = 'stat-seg' + (i <= lv ? ' filled' : '');
-        segWrap.appendChild(div);
-      }
-      const btn = document.getElementById(st.btnId);
-      const cost = lv * 150;
-      if (lv >= 5) {
-        btn.textContent = 'MAX';
-        btn.disabled = true;
-      } else {
-        btn.textContent = `🪙 ${cost}`;
-        btn.disabled = game.coins < cost;
-      }
+    document.getElementById('upg-gems-display').textContent = game.gems.toLocaleString('id-ID');
+    renderHeroCards();
+    ['SENJATA', 'ARMOR'].forEach((group) => {
+      const col = document.getElementById(`upg-${group.toLowerCase()}`);
+      col.innerHTML = '';
+      UPGRADES.filter((u) => u.group === group).forEach((u) => {
+        const lv = game.upgrades[u.key];
+        const cost = upgradeCost(lv);
+        const card = document.createElement('div');
+        card.className = 'info-card upg-card';
+        card.innerHTML = `
+          <div class="upg-row"><strong>${u.icon} ${u.name} <small>Lv.${lv}</small></strong></div>
+          <div class="stat-segments">${Array.from({ length: MAX_UPGRADE }, (_, i) => `<div class="stat-seg${i < lv ? ' filled' : ''}"></div>`).join('')}</div>
+          <div class="upg-effect">${u.show(lv)}${lv < MAX_UPGRADE ? ` → <b>${u.show(lv + 1)}</b>` : ''}</div>`;
+        const btn = document.createElement('button');
+        btn.className = 'arcade-btn btn-green btn-sm';
+        btn.textContent = lv >= MAX_UPGRADE ? 'MAX' : `🪙 ${cost}`;
+        btn.setAttribute('aria-label', `Tingkatkan ${u.name}`);
+        btn.disabled = lv >= MAX_UPGRADE || game.coins < cost;
+        btn.addEventListener('click', () => buyUpgrade(u.key));
+        card.querySelector('.upg-row').appendChild(btn);
+        col.appendChild(card);
+      });
     });
+    showGearTab(gearTab);
   }
 
   function buyUpgrade(key) {
     const lv = game.upgrades[key] || 1;
-    const cost = lv * 150;
-    if (lv >= 5 || game.coins < cost) return;
+    const cost = upgradeCost(lv);
+    if (lv >= MAX_UPGRADE || game.coins < cost) return;
     game.coins -= cost;
     game.upgrades[key] = lv + 1;
     saveCurrencies();
@@ -1824,17 +2044,21 @@ import { pickQuestions } from './quiz.js';
   function renderAchievementsModal() {
     const totalStars = Object.values(game.starsByLevel).reduce((acc, s) => acc + (Number(s) || 0), 0);
     document.getElementById('ach-highscore').textContent = game.highScore.toLocaleString('id-ID');
-    document.getElementById('ach-stars').textContent = `${totalStars} / 15`;
+    document.getElementById('ach-stars').textContent = `${totalStars} / ${LEVELS_DATA.length * 3}`;
     document.getElementById('ach-kills').textContent = game.lifetimeKills.toLocaleString('id-ID');
 
-    const avgLv = Math.floor((game.upgrades.dmg + game.upgrades.rate + game.upgrades.hp) / 3);
+    const avgLv = Math.floor((game.upgrades.dmg + game.upgrades.rate + game.upgrades.crit) / 3);
+    const bonusTotal = Object.values(game.bonusByLevel).flat().filter(Boolean).length;
     const badges = [
       { icon: '🩸', title: 'Penjaga Pembuluh Darah', desc: 'Selesaikan Level 1 (Bacterial Giant)', done: (game.starsByLevel[1] || 0) > 0 },
       { icon: '🫁', title: 'Pemburu Virus', desc: 'Selesaikan Level 2 (Mutant Virus)', done: (game.starsByLevel[2] || 0) > 0 },
       { icon: '🫧', title: 'Sahabat Makrofag', desc: 'Selesaikan Level 3 (Parasite King)', done: (game.starsByLevel[3] || 0) > 0 },
       { icon: '🔱', title: 'Master Antibodi', desc: 'Selesaikan Level 4 (Virus Commander)', done: (game.starsByLevel[4] || 0) > 0 },
       { icon: '👑', title: 'Immune Defender!', desc: 'Taklukkan Virus Overlord di Level 5', done: (game.starsByLevel[5] || 0) > 0 },
-      { icon: '⚡', title: 'Bio-Blaster Elite', desc: 'Upgrade senjata rata-rata minimal Lv.3 atau raih 10★', done: avgLv >= 3 || totalStars >= 10 }
+      { icon: '⚡', title: 'Bio-Blaster Elite', desc: 'Upgrade senjata rata-rata minimal Lv.3 atau raih 10★', done: avgLv >= 3 || totalStars >= 10 },
+      { icon: '🌍', title: 'Kekebalan Total', desc: 'Taklukkan Pandemic Overlord di Level 10', done: (game.starsByLevel[10] || 0) > 0 },
+      { icon: '🎯', title: 'Ahli Misi', desc: `Tuntaskan 10 misi bonus (${Math.min(10, bonusTotal)} / 10)`, done: bonusTotal >= 10 },
+      { icon: '🧬', title: 'Pasukan Imun', desc: `Buka semua tokoh (${game.ownedHeroes.length} / ${HEROES.length})`, done: game.ownedHeroes.length >= HEROES.length }
     ];
 
     const grid = document.getElementById('achievements-grid');
@@ -1867,12 +2091,14 @@ import { pickQuestions } from './quiz.js';
   function openPlay() { startGame(game.unlockedLevel, false); }
   function openLevels() {
     sound.unlock();
+    renderDifficulty();
     buildPetaLevel();
     buildLevelSelectCards();
     screens.LEVELS.classList.add('active');
   }
-  function openUpgrade() {
+  function openUpgrade(tab) {
     sound.unlock();
+    gearTab = tab;
     renderUpgradeModal();
     screens.UPGRADE.classList.add('active');
   }
@@ -1890,8 +2116,8 @@ import { pickQuestions } from './quiz.js';
   document.getElementById('btn-level-select').addEventListener('click', openLevels);
   document.getElementById('btn-level-select-portrait').addEventListener('click', openLevels);
 
-  document.getElementById('btn-upgrade').addEventListener('click', openUpgrade);
-  document.getElementById('btn-upgrade-portrait').addEventListener('click', openUpgrade);
+  document.getElementById('btn-upgrade').addEventListener('click', () => openUpgrade('GEAR'));
+  document.getElementById('btn-upgrade-portrait').addEventListener('click', () => openUpgrade('GEAR'));
 
   document.getElementById('btn-how-to-play').addEventListener('click', openPanduan);
   document.getElementById('btn-how-to-play-portrait').addEventListener('click', openPanduan);
@@ -1911,9 +2137,8 @@ import { pickQuestions } from './quiz.js';
     screens.HOWTO.classList.add('active');
   });
 
-  document.getElementById('btn-upg-dmg').addEventListener('click', () => buyUpgrade('dmg'));
-  document.getElementById('btn-upg-rate').addEventListener('click', () => buyUpgrade('rate'));
-  document.getElementById('btn-upg-hp').addEventListener('click', () => buyUpgrade('hp'));
+  document.querySelectorAll('[data-gear-tab]').forEach((b) => b.addEventListener('click', () => showGearTab(b.dataset.gearTab)));
+  ['btn-hero', 'btn-hero-portrait'].forEach((id) => document.getElementById(id).addEventListener('click', () => openUpgrade('HERO')));
 
   document.querySelectorAll('[data-close-modal]').forEach((btn) => {
     btn.addEventListener('click', closeAllModals);
@@ -2018,7 +2243,14 @@ import { pickQuestions } from './quiz.js';
     game.coins = 100;
     game.gems = 5;
     game.lifetimeKills = 0;
-    game.upgrades = { dmg: 1, rate: 1, hp: 1 };
+    game.upgrades = { ...DEFAULT_UPGRADES };
+    game.ownedHeroes = ['WBC'];
+    game.heroId = 'WBC';
+    game.bonusByLevel = {};
+    storage.setItem(STORAGE_KEYS.HEROES_OWNED, '[]');
+    storage.setItem(STORAGE_KEYS.HERO, 'WBC');
+    storage.setItem(STORAGE_KEYS.BONUS, '{}');
+    syncHeroFace();
     storage.setItem(STORAGE_KEYS.UNLOCKED_LEVEL, '1');
     storage.setItem(STORAGE_KEYS.STARS, '{}');
     storage.setItem(STORAGE_KEYS.LIFETIME_KILLS, '0');
@@ -2071,6 +2303,7 @@ import { pickQuestions } from './quiz.js';
     resizeCanvas();
     syncMenuMeta();
     buildLevelSelectCards();
+    syncHeroFace();
     syncSoundButtons();
     syncViewButtons();
     syncTouchAndHudLayout();
@@ -2078,7 +2311,7 @@ import { pickQuestions } from './quiz.js';
     requestAnimationFrame(gameLoop);
   }
 
-  if (import.meta.env.DEV) window.__bio = { game, player, view3d, LEVELS_DATA, startGame, spawnEnemy, spawnBoss, applyPowerup, updateBossState, spawnPhagocyteHelper, update, setGameState, projectilePool };
+  if (import.meta.env.DEV) window.__bio = { game, player, view3d, LEVELS_DATA, startGame, spawnEnemy, spawnBoss, applyPowerup, updateBossState, spawnPhagocyteHelper, update, chooseHero, registerEscape, HEROES, setGameState, projectilePool };
 
   if (document.readyState === 'complete') bootGame();
   else window.addEventListener('load', bootGame);
