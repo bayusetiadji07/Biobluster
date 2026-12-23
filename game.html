@@ -60,7 +60,7 @@
                 <span class="hud-hide-xs" id="hud-timer" style="font-size:12px;color:#D9CFF2;">00:00</span>
               </div>
               <button class="hud-circle-btn" id="hud-camera-btn" title="Ganti Sudut Kamera (C)" aria-label="Ganti sudut kamera" data-icon="camera"></button>
-              <button class="hud-circle-btn hud-extra" id="hud-fullscreen-btn" title="Layar Penuh (Fullscreen)" aria-label="Layar penuh" data-icon="expand"></button>
+              <button class="hud-circle-btn" id="hud-fullscreen-btn" title="Layar Penuh (Fullscreen)" aria-label="Layar penuh" data-icon="expand"></button>
               <button class="hud-circle-btn hud-extra" id="hud-sound-btn" title="Suara On/Off" aria-label="Suara"></button>
               <button class="hud-circle-btn" id="hud-pause-btn" title="Pause (P / ESC)" aria-label="Jeda" data-icon="pause"></button>
             </div>
@@ -135,12 +135,14 @@
           <nav class="home-nav" aria-label="Menu utama">
             <button id="btn-level-select"><span data-icon="map"></span>Pilih level</button>
             <button id="btn-hero"><span data-icon="cell"></span>Tokoh</button>
+            <button id="btn-landscape"><span data-icon="rotate"></span>Main mendatar</button>
             <button id="btn-upgrade"><span data-icon="gear"></span>Perlengkapan</button>
             <button id="btn-how-to-play"><span data-icon="book"></span>Panduan</button>
             <button id="btn-achievements"><span data-icon="trophy"></span>Pencapaian</button>
             <button id="btn-settings"><span data-icon="settings"></span>Pengaturan</button>
           </nav>
         </main>
+        <p class="home-note" id="landscape-note" role="status"></p>
         <div class="home-status">
           <span class="currency-pill" title="Bio-Coin"><span class="ic-coin" data-icon="coin"></span><b id="menu-coins">0</b></span>
           <span class="currency-pill" title="DNA Gem"><span class="ic-gem" data-icon="gem"></span><b id="menu-gems">0</b></span>
