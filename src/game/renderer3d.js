@@ -300,6 +300,7 @@ export function createRenderer3D(canvas, overlay, { projectilePool, particlePool
   }
 
   /* ---------- Lapisan teks & bar HP ---------- */
+  let topSafe = 100;
   function drawOverlay(game) {
     octx.clearRect(0, 0, width, height);
     octx.textAlign = 'center';
@@ -342,8 +343,9 @@ export function createRenderer3D(canvas, overlay, { projectilePool, particlePool
       if (p.behind) return;
       octx.globalAlpha = Math.max(0, 1 - (ft.life / ft.maxLife) ** 2);
       octx.font = `700 ${size}px "Bricolage Grotesque Variable", sans-serif`;
-      const half = octx.measureText(ft.text).width / 2 + 8;
-      label(ft.text, Math.max(half, Math.min(width - half, p.x)), Math.max(100, Math.min(height - 40, p.y)), size, ft.color);
+      const full = octx.measureText(ft.text).width + 24;
+      const fit = Math.min(1, width / full), half = (full * fit) / 2;
+      label(ft.text, Math.max(half, Math.min(width - half, p.x)), Math.max(topSafe, Math.min(height - 40, p.y)), size * fit, ft.color);
     });
     octx.globalAlpha = 1;
   }
@@ -550,10 +552,11 @@ export function createRenderer3D(canvas, overlay, { projectilePool, particlePool
     shadows.instanceMatrix.needsUpdate = true;
 
     camera.fov = portrait ? 50 : 40;
-    camera.position.set(portrait ? 3.1 : 2.9, 0.42, 0.25);
+    const short = portrait && camera.aspect > 0.5; // HP pendek: tokoh lebih kecil & lebih tinggi agar tidak tertutup tombol
+    camera.position.set(short ? 3.8 : portrait ? 3.6 : 2.9, 0.42, 0.25);
     camera.lookAt(0, 0.04, 0);
     // Geser adegan ke kanan (mendatar) atau ke atas (tegak) agar tidak tertutup teks
-    camera.setViewOffset(width, height, portrait ? 0 : -width * 0.22, portrait ? height * 0.045 : 0, width, height);
+    camera.setViewOffset(width, height, portrait ? 0 : -width * 0.22, short ? height * 0.1 : portrait ? height * 0.03 : 0, width, height);
     camera.updateMatrixWorld();
     scene.fog.near = 5; scene.fog.far = 17;
     if (level === 2 && composer) composer.render();
@@ -562,7 +565,8 @@ export function createRenderer3D(canvas, overlay, { projectilePool, particlePool
   }
 
   return {
-    render, renderMenu, resize, setQuality, setHero, dragDelta, project,
+    render, renderMenu, resize,
+    setTopSafe(px) { topSafe = px; }, setQuality, setHero, dragDelta, project,
     setCameraMode(m) { mode = m; },
     startLevel() { intro = reducedMotion ? 0 : 1.5; snap = true; },
     get stats() { return { level, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }; }

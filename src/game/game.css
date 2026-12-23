@@ -468,7 +468,7 @@ html, body {
   border: 1.5px solid #8B6CF0;
   color: #FFC247;
   font-family: var(--font-display);
-  font-size: 10px;
+  font-size: 12px;
   padding: 0 6px;
   border-radius: 999px;
   white-space: nowrap;
@@ -556,7 +556,7 @@ html, body {
   }
   .hud-score-pill {
     padding: 3px 9px !important;
-    font-size: 11.5px !important;
+    font-size: 12px !important;
   }
   .hud-hide-xs {
     display: none;
@@ -585,7 +585,7 @@ html, body {
     height: 18px;
   }
   .hud-lv-pill {
-    font-size: 9px;
+    font-size: 12px;
     padding: 0 5px;
     bottom: -4px;
   }
@@ -697,11 +697,11 @@ html, body {
     max-width: clamp(220px, calc(100% - 265px), 470px);
   }
   .info-badge-pill {
-    font-size: 9.5px;
+    font-size: 12px;
     padding: 1px 7px;
   }
   #trivia-text {
-    font-size: 10.5px !important;
+    font-size: 12px !important;
     line-height: 1.25 !important;
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -721,7 +721,7 @@ html, body {
   background: linear-gradient(90deg, #6D28D9, #2563EB);
   color: #FEF08A;
   font-family: var(--font-display);
-  font-size: 10.5px;
+  font-size: 12px;
   padding: 2px 9px;
   border-radius: 999px;
   margin-bottom: 2px;
@@ -763,7 +763,7 @@ html, body {
 .joy-arrow {
   position: absolute;
   color: rgba(186, 230, 253, 0.7);
-  font-size: 11px;
+  font-size: 12px;
   pointer-events: none;
 }
 
@@ -803,7 +803,7 @@ html, body {
   justify-content: center;
   color: #FFFFFF;
   font-family: var(--font-display);
-  font-size: clamp(9.5px, 1.05vw, 13px);
+  font-size: clamp(12px, 1.05vw, 13px);
   line-height: 1.1;
   cursor: pointer;
 }
@@ -830,7 +830,7 @@ html, body {
   color: var(--white);
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: clamp(10.5px, 1.2vw, 16px);
+  font-size: clamp(12.5px, 1.2vw, 16px);
   text-shadow: 0 2px 2px rgba(0,0,0,0.65);
   cursor: pointer;
 }
@@ -991,7 +991,7 @@ html, body {
   font-weight: 700;
   color: #F0EBFA;
 }
-.mission-list em { margin-left: auto; font-style: normal; font-size: 11px; color: #FFC247; }
+.mission-list em { margin-left: auto; font-style: normal; font-size: 12px; color: #FFC247; }
 
 .hero-card {
   display: flex;
@@ -1009,7 +1009,7 @@ html, body {
 .hero-head strong { display: block; font-family: var(--font-display); font-size: 18px; color: #FFF; line-height: 1.1; }
 .hero-head span { display: block; font-size: 12.5px; color: #D9CFF2; font-weight: 700; }
 .hero-head em { font-style: normal; font-size: 12.5px; color: #FFC247; font-weight: 700; }
-.hero-stat { display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 700; color: #D9CFF2; }
+.hero-stat { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: #D9CFF2; }
 .hero-stat span { width: 44px; }
 .hero-stat i { flex: 1; height: 7px; border-radius: 99px; background: rgba(2, 6, 23, 0.8); overflow: hidden; }
 .hero-stat b { display: block; height: 100%; border-radius: 99px; background: #4ADE80; }
@@ -1026,7 +1026,7 @@ html, body {
 .upg-effect b { color: #86EFAC; }
 
 @media (max-height: 540px) and (orientation: landscape) {
-  #hud-mission { margin-top: 3px; font-size: 11.5px; padding: 1px 12px; }
+  #hud-mission { margin-top: 3px; font-size: 12px; padding: 1px 12px; }
   .seg-btn { min-height: 34px; font-size: 13px; }
   .mission-list { margin-bottom: 8px; gap: 4px; }
   .mission-list li { padding: 3px 10px; font-size: 12px; }

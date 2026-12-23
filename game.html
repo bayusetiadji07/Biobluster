@@ -29,13 +29,13 @@
               </div>
               <div class="hud-bars-stack">
                 <div style="display:flex;align-items:center;gap:5px;">
-                  <span style="font-size:12px;color:#FF6B81;" data-icon="heart"></span>
+                  <span class="bar-label">HP</span>
                   <div class="hp-bar-outer"><div class="hp-bar-inner" id="hud-hp-bar"></div></div>
                 </div>
                 <div style="display:flex;align-items:center;gap:5px;">
-                  <span style="font-size:12px;color:#F59BB0;" data-icon="target"></span>
+                  <span class="bar-label">Misi</span>
                   <div class="energy-bar-outer"><div class="energy-bar-inner" id="hud-progress-bar"></div></div>
-                  <span style="font-size:10px;font-weight:800;color:#F59BB0;" id="hud-wave-text">1/3</span>
+                  <span style="font-size:12px;font-weight:800;color:#F59BB0;" id="hud-wave-text">1/3</span>
                 </div>
               </div>
             </div>
@@ -44,7 +44,7 @@
             <div class="hud-center-pill">
               <span id="hud-lives" style="font-size:14px;letter-spacing:1px;"></span>
               <span style="color:#F6F2FC;font-family:var(--font-display);font-size:12px;" id="hud-weapon">BASIC</span>
-              <span id="hud-buffs" style="font-size:11px;font-weight:800;color:#FFC247;"></span>
+              <span id="hud-buffs" style="font-size:12px;font-weight:800;color:#FFC247;"></span>
             </div>
 
             <!-- Kanan: Skor, Bio-Coins, Fullscreen, Sound & Pause -->
@@ -52,16 +52,16 @@
               <div class="currency-pill hud-score-pill" style="padding:4px 11px;">
                 <span title="Skor" class="ic-coin" data-icon="star"></span>
                 <b id="hud-score" style="color:#FFC247;">0</b>
-                <span id="hud-combo-badge" style="display:none;background:#FFC247;color:#0F172A;padding:0 6px;border-radius:999px;font-size:11px;">x2</span>
+                <span id="hud-combo-badge" style="display:none;background:#FFC247;color:#0F172A;padding:0 6px;border-radius:999px;font-size:12px;">x2</span>
                 <span class="hud-hide-xs" style="color:#5B4A86;">|</span>
-                <span title="Bio-Coin" class="ic-coin" data-icon="coin"></span>
-                <b id="hud-coins" style="color:#FFFFFF;">0</b>
+                <span title="Bio-Coin" class="ic-coin hud-hide-xs" data-icon="coin"></span>
+                <b class="hud-hide-xs" id="hud-coins" style="color:#FFFFFF;">0</b>
                 <span class="hud-hide-xs" style="color:#5B4A86;font-size:11px;">|</span>
                 <span class="hud-hide-xs" id="hud-timer" style="font-size:12px;color:#D9CFF2;">00:00</span>
               </div>
               <button class="hud-circle-btn" id="hud-camera-btn" title="Ganti Sudut Kamera (C)" aria-label="Ganti sudut kamera" data-icon="camera"></button>
-              <button class="hud-circle-btn" id="hud-fullscreen-btn" title="Layar Penuh (Fullscreen)" aria-label="Layar penuh" data-icon="expand"></button>
-              <button class="hud-circle-btn" id="hud-sound-btn" title="Suara On/Off" aria-label="Suara"></button>
+              <button class="hud-circle-btn hud-extra" id="hud-fullscreen-btn" title="Layar Penuh (Fullscreen)" aria-label="Layar penuh" data-icon="expand"></button>
+              <button class="hud-circle-btn hud-extra" id="hud-sound-btn" title="Suara On/Off" aria-label="Suara"></button>
               <button class="hud-circle-btn" id="hud-pause-btn" title="Pause (P / ESC)" aria-label="Jeda" data-icon="pause"></button>
             </div>
           </div>
@@ -72,7 +72,7 @@
           <div id="boss-hud">
             <div style="width:100%;display:flex;justify-content:space-between;align-items:center;">
               <span style="font-family:var(--font-display);font-size:13px;color:#FFFFFF;" id="boss-name-text">BOSS: BACTERIAL GIANT</span>
-              <span style="font-size:11px;font-weight:800;color:#FFC247;" id="boss-phase-text">FASE 1</span>
+              <span style="font-size:12px;font-weight:800;color:#FFC247;" id="boss-phase-text">FASE 1</span>
             </div>
             <div class="boss-bar-outer"><div class="boss-bar-inner" id="boss-hp-bar"></div></div>
           </div>
@@ -84,7 +84,7 @@
             <div style="font-size:22px;line-height:1;flex-shrink:0;" id="live-info-icon">💡</div>
             <div style="text-align:left;min-width:0;">
               <div class="info-badge-pill" id="live-info-tag">INFO SISTEM IMUN</div>
-              <div style="font-size:clamp(11px, 1.15vw, 13.5px);font-weight:700;color:#F0EBFA;line-height:1.35;" id="trivia-text">
+              <div style="font-size:clamp(12.5px, 1.15vw, 14px);font-weight:700;color:#F0EBFA;line-height:1.35;" id="trivia-text">
                 Leukosit (Sel Darah Putih) berpatroli di pembuluh darah untuk melawan patogen.
               </div>
             </div>
@@ -256,7 +256,7 @@
           </div>
 
           <div class="info-card">
-            <div class="grid-3" style="text-align:center;">
+            <div class="grid-3 keep-3" style="text-align:center;">
               <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
                 <div style="width:46px;height:46px;border-radius:50%;background:#F05252;border:2.5px solid #FECDD3;display:flex;align-items:center;justify-content:center;font-size:22px;" data-icon="virus"></div>
                 <span style="font-family:var(--font-display);font-size:14px;">Lumpuhkan patogen</span>
@@ -325,21 +325,21 @@
             <h2 class="panel-title">Pencapaian & statistik</h2>
             <button class="close-btn" data-close-modal aria-label="Tutup" data-icon="close"></button>
           </div>
-          <div class="grid-3" style="margin-bottom:14px;text-align:center;">
+          <div class="grid-3 keep-3" style="margin-bottom:14px;text-align:center;">
             <div class="info-card">
               <div style="font-size:22px;color:#FFC247;display:flex;justify-content:center;" data-icon="trophy"></div>
               <div style="font-family:var(--font-display);font-size:22px;color:#FFC247;" id="ach-highscore">0</div>
-              <div style="font-size:12px;color:#C3B8E0;">Skor Tertinggi</div>
+              <div style="font-size:12px;color:#C3B8E0;">Skor tertinggi</div>
             </div>
             <div class="info-card">
               <div style="font-size:22px;color:#FFC247;display:flex;justify-content:center;" data-icon="star"></div>
-              <div style="font-family:var(--font-display);font-size:22px;color:#F59BB0;" id="ach-stars">0 / 30</div>
-              <div style="font-size:12px;color:#C3B8E0;">Total Bintang Level</div>
+              <div style="font-family:var(--font-display);font-size:22px;color:#FFC247;" id="ach-stars">0 / 30</div>
+              <div style="font-size:12px;color:#C3B8E0;">Bintang level</div>
             </div>
             <div class="info-card">
               <div style="font-size:22px;color:#F59BB0;display:flex;justify-content:center;" data-icon="virus"></div>
-              <div style="font-family:var(--font-display);font-size:22px;color:#4ADE80;" id="ach-kills">0</div>
-              <div style="font-size:12px;color:#C3B8E0;">Patogen Dilumpuhkan</div>
+              <div style="font-family:var(--font-display);font-size:22px;color:#FFC247;" id="ach-kills">0</div>
+              <div style="font-size:12px;color:#C3B8E0;">Patogen kalah</div>
             </div>
           </div>
           <div class="grid-2" id="achievements-grid"></div>
@@ -392,7 +392,7 @@
 
           <div class="info-card" style="margin-bottom:14px;padding:12px 18px;">
             <div style="font-family:var(--font-display);font-size:20px;color:#FFFFFF;margin-bottom:10px;">
-              Skor : <span id="lc-score" style="color:#FFC247;">0</span>
+              Skor <span id="lc-score" style="color:#FFC247;">0</span>
             </div>
             <div class="grid-3" style="gap:8px;">
               <div style="background:rgba(23,13,48,0.9);border-radius:12px;padding:8px;">
@@ -476,10 +476,10 @@
 
           <div class="info-card" style="margin-bottom:14px;padding:12px 16px;">
             <div style="font-family:var(--font-display);font-size:20px;color:#FFFFFF;">
-              Skor Akhir : <span id="go-score" style="color:#FFC247;">0</span>
+              Skor akhir <span id="go-score" style="color:#FFC247;">0</span>
             </div>
             <div style="font-size:13px;color:#C3B8E0;margin-top:4px;">
-              Skor Tertinggi : <b id="go-highscore" style="color:#F59BB0;">0</b>
+              Skor tertinggi <b id="go-highscore" style="color:#F59BB0;">0</b>
             </div>
           </div>
 
@@ -516,12 +516,12 @@
 
           <div class="info-card" style="margin-bottom:12px;padding:10px 16px;">
             <div style="font-family:var(--font-display);font-size:20px;color:#FFFFFF;">
-              Skor Akhir : <span id="vic-score" style="color:#FFC247;">0</span>
+              Skor akhir <span id="vic-score" style="color:#FFC247;">0</span>
             </div>
             <div style="display:flex;justify-content:center;gap:16px;font-size:13px;color:#F59BB0;margin-top:4px;font-weight:700;">
-              <span>Patogen Dikalahkan: <b id="vic-kills" style="color:#FFF;">0</b></span>
+              <span>Patogen dikalahkan <b id="vic-kills" style="color:#FFF;">0</b></span>
               <span>•</span>
-              <span>Total Waktu: <b id="vic-time" style="color:#FFF;">00:00</b></span>
+              <span>Total waktu <b id="vic-time" style="color:#FFF;">00:00</b></span>
             </div>
           </div>
 
