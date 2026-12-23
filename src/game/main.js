@@ -2114,7 +2114,7 @@ import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missio
 
   function tryLockLandscape() {
     if (window.screen && window.screen.orientation && typeof window.screen.orientation.lock === 'function') {
-      return window.screen.orientation.lock('landscape').catch(() => false);
+      return window.screen.orientation.lock('landscape').then(() => true, () => false);
     }
     return Promise.resolve(false);
   }
@@ -2148,6 +2148,17 @@ import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missio
     } else {
       btn.addEventListener('click', () => toggleFullscreenMode(true));
     }
+  });
+
+  // HP tegak: masuk layar penuh lalu putar ke mendatar. iPhone tidak mengizinkan keduanya, jadi beri petunjuk.
+  let noteTimer = 0;
+  document.getElementById('btn-landscape').addEventListener('click', async () => {
+    sound.unlock();
+    const locked = document.fullscreenElement ? await tryLockLandscape() : await toggleFullscreenMode(true);
+    const note = document.getElementById('landscape-note');
+    note.textContent = locked ? '' : 'Putar HP ke posisi mendatar. Jika layar tidak ikut berputar, nyalakan rotasi otomatis di HP.';
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(() => { note.textContent = ''; }, 6000);
   });
 
   document.getElementById('hud-camera-btn').addEventListener('click', toggleCamera);
