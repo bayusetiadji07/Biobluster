@@ -8,19 +8,19 @@
  * Misi bonus: NO_LIFE, POWER, COMBO, ESCAPE, TIME, INFECTION
  */
 export const MISSIONS = {
-  1: { type: 'WAVES', bonus: [{ type: 'NO_LIFE' }, { type: 'POWER', n: 8 }] },
+  1: { type: 'WAVES', bonus: [{ type: 'NO_LIFE' }, { type: 'POWER', n: 3 }] },
   2: { type: 'WAVES', bonus: [{ type: 'NO_LIFE' }, { type: 'COMBO', n: 5 }] },
-  3: { type: 'WAVES', bonus: [{ type: 'POWER', n: 12 }, { type: 'ESCAPE', n: 8 }] },
+  3: { type: 'WAVES', bonus: [{ type: 'POWER', n: 5 }, { type: 'ESCAPE', n: 8 }] },
   4: { type: 'WAVES', bonus: [{ type: 'NO_LIFE' }, { type: 'ESCAPE', n: 8 }] },
   5: { type: 'WAVES', bonus: [{ type: 'COMBO', n: 5 }, { type: 'TIME', n: 150 }] },
-  6: { type: 'COLLECT', target: 15, bonus: [{ type: 'POWER', n: 8 }, { type: 'ESCAPE', n: 6 }] },
+  6: { type: 'COLLECT', target: 15, bonus: [{ type: 'POWER', n: 4 }, { type: 'ESCAPE', n: 6 }] },
   7: { type: 'SURVIVE', target: 75, bonus: [{ type: 'NO_LIFE' }, { type: 'COMBO', n: 5 }] },
-  8: { type: 'DEFEND', bonus: [{ type: 'INFECTION', n: 40 }, { type: 'POWER', n: 15 }] },
+  8: { type: 'DEFEND', bonus: [{ type: 'INFECTION', n: 40 }, { type: 'POWER', n: 5 }] },
   9: { type: 'HUNT', target: 15, enemy: 'MUTANT_VIRUS', bonus: [{ type: 'NO_LIFE' }, { type: 'TIME', n: 100 }] },
   10: { type: 'DEFEND', bonus: [{ type: 'NO_LIFE' }, { type: 'INFECTION', n: 50 }] }
 };
 
-export const ESCAPE_INFECTION = { VIRUS: 5, BACTERIA: 6, PARASITE: 8, MUTANT_VIRUS: 10 };
+export const ESCAPE_INFECTION = { VIRUS: 4, BACTERIA: 5, PARASITE: 6, MUTANT_VIRUS: 7 };
 
 export function missionTitle(m, waves) {
   if (m.type === 'COLLECT') return `Kumpulkan ${m.target} sampel antigen`;

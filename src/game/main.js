@@ -1,6 +1,8 @@
 import { createRenderer3D } from './renderer3d.js';
 import { pickQuestions } from './quiz.js';
-import { DEFAULT_UPGRADES, DIFFICULTIES, HEROES, MAX_UPGRADE, UPGRADES, heroFace, upgradeCost, upgradeValue } from './progression.js';
+import { ZONES } from './environment.js';
+import { hydrateIcons, icon, stars } from './icons.js';
+import { DEFAULT_UPGRADES, DIFFICULTIES, DROPS, HEROES, MAX_UPGRADE, UPGRADES, heroFace, upgradeCost, upgradeValue } from './progression.js';
 import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missionTitle } from './missions.js';
 
 /**
@@ -576,6 +578,7 @@ import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missio
     boss: null,
     screenShake: 0,
     freezeTimer: 0,
+    dropCooldown: 0,
     seenHints: {},
     lightningArcs: [],
     floatingTexts: [],
@@ -628,8 +631,8 @@ import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missio
   }
 
   function syncViewButtons() {
-    document.getElementById('btn-settings-camera').textContent = `🎥 KAMERA: ${game.cameraMode}`;
-    document.getElementById('btn-settings-quality').textContent = `✨ GRAFIS 3D: ${game.quality}`;
+    setRow('btn-settings-camera', { KEJAR: 'Kejar', SAMPING: 'Samping' }[game.cameraMode]);
+    setRow('btn-settings-quality', { AUTO: 'Otomatis', TINGGI: 'Tinggi', RINGAN: 'Ringan' }[game.quality]);
   }
 
   /** Gerakkan WBC-01 di arena. Pada kamera kejar, batasi maju agar patogen tetap terlihat di depan. */
@@ -667,33 +670,26 @@ import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missio
   }
 
   function syncMenuMeta() {
-    const hsTxt = game.highScore.toLocaleString('id-ID');
-    const coinTxt = game.coins.toLocaleString('id-ID');
-    const gemTxt = game.gems.toLocaleString('id-ID');
-    const coinsEl = document.getElementById('menu-coins');
-    const gemsEl = document.getElementById('menu-gems');
-    if (coinsEl) coinsEl.textContent = coinTxt;
-    if (gemsEl) gemsEl.textContent = gemTxt;
-
-    const coinsPort = document.getElementById('menu-coins-portrait');
-    const gemsPort = document.getElementById('menu-gems-portrait');
-    const hsPort = document.getElementById('menu-highscore-portrait');
-    if (coinsPort) coinsPort.textContent = coinTxt;
-    if (gemsPort) gemsPort.textContent = gemTxt;
-    if (hsPort) hsPort.textContent = hsTxt;
-
-    buildPetaLevel();
+    document.getElementById('menu-coins').textContent = game.coins.toLocaleString('id-ID');
+    document.getElementById('menu-gems').textContent = game.gems.toLocaleString('id-ID');
+    const next = LEVELS_DATA[game.unlockedLevel - 1];
+    document.getElementById('home-play-title').textContent = `Mulai level ${next.id}`;
+    document.getElementById('home-play-sub').textContent = `${next.zoneTitle}, tingkat ${diff().label.toLowerCase()}`;
+    const hero = currentHero();
+    document.getElementById('home-hero-name').textContent = hero.name;
+    document.getElementById('home-hero-cell').textContent = `${hero.cell}, ${hero.role.toLowerCase()}`;
+    view3d.setHero(hero, game.upgrades);
   }
 
+  const setRow = (id, value) => { document.querySelector(`#${id} b`).textContent = value; };
+
   function syncSoundButtons() {
-    const icon = sound.enabled ? '🔊' : '🔇';
-    const mutedBadge = document.getElementById('menu-sound-muted-badge');
-    if (mutedBadge) mutedBadge.classList.toggle('muted', !sound.enabled);
-    const portSound = document.getElementById('btn-menu-sound-portrait');
-    if (portSound) portSound.textContent = icon;
-    document.getElementById('btn-pause-sound').innerHTML = `${icon} SUARA: ${sound.enabled ? 'ON' : 'OFF'}`;
-    document.getElementById('btn-settings-sound').innerHTML = `${icon} EFEK SUARA: ${sound.enabled ? 'ON' : 'OFF'}`;
-    document.getElementById('hud-sound-btn').textContent = icon;
+    ['btn-menu-sound', 'hud-sound-btn'].forEach((id) => {
+      const btn = document.getElementById(id);
+      btn.innerHTML = icon(sound.enabled ? 'sound' : 'mute');
+      btn.setAttribute('aria-pressed', String(sound.enabled));
+    });
+    ['btn-pause-sound', 'btn-settings-sound'].forEach((id) => setRow(id, sound.enabled ? 'Nyala' : 'Mati'));
   }
 
   function isTouchUIVisible() {
@@ -727,13 +723,14 @@ import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missio
 
     const touchBtn = document.getElementById('btn-settings-touch');
     if (touchBtn) {
-      touchBtn.textContent = `📱 KONTROL SENTUH (HP/TAB/PID): ${game.touchPref}`;
+      setRow('btn-settings-touch', { AUTO: 'Otomatis', ON: 'Tampil', OFF: 'Sembunyi' }[game.touchPref]);
     }
     const autoBtn = document.getElementById('autofire-btn');
     const autoLbl = document.getElementById('autofire-label');
     if (autoBtn && autoLbl) {
       autoBtn.classList.toggle('on', game.autoFire);
-      autoLbl.textContent = game.autoFire ? 'AUTO ON' : 'AUTO OFF';
+      autoBtn.setAttribute('aria-pressed', String(game.autoFire));
+      autoLbl.textContent = 'Auto';
     }
   }
 
@@ -861,6 +858,7 @@ import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missio
     game.boss = null;
     game.screenShake = 0;
     game.freezeTimer = 0;
+    game.dropCooldown = 5;
     game.seenHints = {};
 
     const hero = currentHero();
@@ -887,7 +885,7 @@ import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missio
 
   /** Daftar misi untuk layar jeda dan hasil. done = null berarti level masih berjalan. */
   function missionListHTML(lvl, m, done = null) {
-    const row = (ok, text, tag) => `<li class="${ok ? 'done' : ''}"><span>${done ? (ok ? '✅' : '⬜') : '🎯'}</span><span>${text}</span><em>${tag}</em></li>`;
+    const row = (ok, text, tag) => `<li class="${ok ? 'done' : ''}"><span>${icon(done ? (ok ? 'check' : 'dash') : 'target')}</span><span>${text}</span><em>${tag}</em></li>`;
     return row(true, missionTitle(m, lvl.waves), 'Utama')
       + m.bonus.map((b, i) => row(done && done[i], bonusTitle(b), 'Bonus')).join('');
   }
@@ -896,7 +894,6 @@ import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missio
     const lvl = LEVELS_DATA[game.levelIndex];
     const hpRatio = player.hp / player.maxHp;
     const starCount = hpRatio >= 0.72 ? 3 : hpRatio >= 0.38 ? 2 : 1;
-    const starsStr = '⭐'.repeat(starCount) + '☆'.repeat(3 - starCount);
 
     const healthBonus = Math.round(player.hp * 5);
     game.run.time = game.levelTime;
@@ -905,9 +902,9 @@ import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missio
     const newBonus = done.filter((d, i) => d && !prevBonus[i]).length;
     game.bonusByLevel[lvl.id] = done.map((d, i) => d || !!prevBonus[i]);
     storage.setItem(STORAGE_KEYS.BONUS, JSON.stringify(game.bonusByLevel));
-    const doneCount = done.filter(Boolean).length;
-    const bonusCoins = Math.round((120 + lvl.id * 45 + starCount * 30 + doneCount * 75) * diff().reward);
-    const bonusGems = (starCount === 3 ? 5 : 2) + newBonus * 2; // gem misi bonus hanya sekali per level
+    const bonusCoins = Math.round((60 + lvl.id * 20 + starCount * 20 + newBonus * 60) * diff().reward);
+    // Gem hanya dari bintang & misi bonus yang BARU diraih, jadi mengulang level mudah tidak menguntungkan
+    const bonusGems = Math.max(0, starCount - (game.starsByLevel[lvl.id] || 0)) + newBonus;
     document.getElementById('lc-missions').innerHTML = missionListHTML(lvl, game.mission, done);
 
     game.score += healthBonus;
@@ -933,7 +930,7 @@ import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missio
 
     showLcStage('summary');
 
-    document.getElementById('lc-stars').textContent = starsStr;
+    document.getElementById('lc-stars').innerHTML = stars(starCount);
     document.getElementById('lc-score').textContent = game.score.toLocaleString('id-ID');
     document.getElementById('lc-coins').textContent = `+${bonusCoins + game.levelCoinsEarned}`;
     document.getElementById('lc-gems').textContent = `+${bonusGems}`;
@@ -1012,12 +1009,12 @@ import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missio
     } else sound.enemyHit();
 
     const last = quiz.index === quiz.items.length - 1;
-    const verdict = right ? `✅ Benar! +${QUIZ_COINS} 🪙 +1 💎` : '❌ Belum tepat.';
+    const verdict = right ? `Benar! +${QUIZ_COINS} koin, +1 gem.` : 'Belum tepat.';
     const total = last ? ` (Hasil kuis: ${quiz.correct} dari ${quiz.items.length} benar)` : '';
     document.getElementById('quiz-feedback').textContent = `${verdict} ${item.why}${total}`;
     const next = document.getElementById('btn-quiz-next');
     next.disabled = false;
-    next.textContent = !last ? 'Soal Berikutnya »' : game.levelIndex < LEVELS_DATA.length - 1 ? 'Level Berikutnya »' : '🏆 VICTORY!';
+    next.textContent = !last ? 'Soal berikutnya' : game.levelIndex < LEVELS_DATA.length - 1 ? 'Level berikutnya' : 'Lihat hasil akhir';
   }
 
   function nextQuizStep() {
@@ -1060,10 +1057,10 @@ import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missio
     }
 
     const configs = {
-      VIRUS: { hp: 30, maxHp: 30, speed: 225 * speedMult, radius: 22, damage: 16, score: 100, coin: 8, color: '#F05252' },
-      BACTERIA: { hp: 55, maxHp: 55, speed: 170 * speedMult, radius: 25, damage: 20, score: 150, coin: 12, color: '#34D399' },
-      PARASITE: { hp: 85, maxHp: 85, speed: 145 * speedMult, radius: 28, damage: 24, score: 200, coin: 18, color: '#9B72CF' },
-      MUTANT_VIRUS: { hp: 135, maxHp: 135, speed: 125 * speedMult, radius: 34, damage: 28, score: 500, coin: 35, color: '#E11D48' }
+      VIRUS: { hp: 30, maxHp: 30, speed: 225 * speedMult, radius: 22, damage: 16, score: 100, coin: 3, color: '#F05252' },
+      BACTERIA: { hp: 55, maxHp: 55, speed: 170 * speedMult, radius: 25, damage: 20, score: 150, coin: 4, color: '#34D399' },
+      PARASITE: { hp: 85, maxHp: 85, speed: 145 * speedMult, radius: 28, damage: 24, score: 200, coin: 6, color: '#9B72CF' },
+      MUTANT_VIRUS: { hp: 135, maxHp: 135, speed: 125 * speedMult, radius: 34, damage: 28, score: 500, coin: 10, color: '#E11D48' }
     };
 
     const cfg = configs[type];
@@ -1107,15 +1104,13 @@ import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missio
     pushLiveImmuneInfo('PERINGATAN INFEKSI BERAT!', `${lvl.bossName} muncul! Sistem imun meningkatkan produksi leukosit untuk menumpasnya.`, '🚨', true);
   }
 
-  function maybeDropPowerup(x, y, force = false) {
-    if (!force && Math.random() > 0.30) return;
-    const weightedPool = [
-      'ANTIBODY_Y', 'ANTIBODY_Y', 'ENERGY_CELL', 'ENERGY_CELL',
-      'DOUBLE', 'DOUBLE', 'SHIELD', 'SHIELD', 'TURBO', 'TURBO',
-      'HEAL', 'HEAL', 'ROCKET', 'ROCKET', 'CRYO', 'CRYO',
-      'PLASMA_NOVA', 'EXTRA_LIFE'
-    ];
-    const type = weightedPool[Math.floor(Math.random() * weightedPool.length)];
+  /** Power-up langka: peluang kecil, ada jeda minimum, dan tidak menumpuk di arena. */
+  function maybeDropPowerup(x, y) {
+    if (game.dropCooldown > 0 || Math.random() > diff().drop) return;
+    if (game.powerups.some((p) => p.type !== 'ANTIGEN')) return;
+    let roll = Math.random() * DROPS.reduce((sum, d) => sum + d.weight, 0);
+    const type = DROPS.find((d) => (roll -= d.weight) < 0).type;
+    game.dropCooldown = 7;
     game.powerups.push({ type, x, y, vx: -95, radius: 24, bobPhase: Math.random() * Math.PI * 2 });
   }
 
@@ -1141,29 +1136,29 @@ import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missio
       label = 'ANTIBODY Y SWARM!';
       pushLiveImmuneInfo('ANTIBODI (IgG / IgM)', 'Antibodi berbentuk Y mengikat antigen patogen sehingga gerakannya terhenti dan mudah dihancurkan!', '🔱', true);
     } else if (p.type === 'ENERGY_CELL') {
-      player.rapidTimer = 10;
+      player.rapidTimer = 7;
       player.hp = Math.min(player.maxHp, player.hp + 15);
       label = 'ENERGY CELL +15 HP!';
     } else if (p.type === 'DOUBLE') {
-      player.weapon = 'DOUBLE'; player.weaponTimer = 12; label = 'DUAL BLASTER!';
+      player.weapon = 'DOUBLE'; player.weaponTimer = 9; label = 'DUAL BLASTER!';
     } else if (p.type === 'SHIELD') {
-      player.shieldTimer = 9; label = 'HEX-SHIELD AKTIF!';
+      player.shieldTimer = 5; label = 'HEX-SHIELD AKTIF!';
       pushLiveImmuneInfo('PERISAI IMUN', 'Membran pelindung mencegah patogen menempel langsung ke sel tubuh yang sehat.', '🛡️', true);
     } else if (p.type === 'TURBO') {
-      player.turboTimer = 10; player.rapidTimer = Math.max(player.rapidTimer, 10); label = 'TURBO OVERDRIVE!';
+      player.turboTimer = 7; label = 'TURBO OVERDRIVE!';
     } else if (p.type === 'HEAL') {
       player.hp = Math.min(player.maxHp, player.hp + 35);
       spawnParticles(player.x, player.y, '#34D399', 16, 160);
       label = 'MEDKIT +35 HP!';
     } else if (p.type === 'EXTRA_LIFE') {
-      if (player.lives < 3) { player.lives += 1; label = 'EXTRA LIFE +1 ❤️!'; }
+      if (player.lives < 3) { player.lives += 1; label = 'EXTRA LIFE +1!'; }
       else { player.hp = player.maxHp; addScore(250, player.x, player.y - 60, '#FFD166'); label = 'FULL HP +250!'; }
     } else if (p.type === 'ROCKET') {
-      player.weapon = 'ROCKET'; player.weaponTimer = 12; label = 'BIO-ROCKET SPREAD!';
+      player.weapon = 'ROCKET'; player.weaponTimer = 7; label = 'BIO-ROCKET SPREAD!';
     } else if (p.type === 'CRYO') {
-      game.freezeTimer = 4.5;
+      game.freezeTimer = 3;
       spawnParticles(LOGIC_W * 0.55, LOGIC_H * 0.5, '#7DD3FC', 26, 260);
-      label = 'CRYO-FREEZE (4.5s)!';
+      label = 'CRYO-FREEZE (3s)!';
     } else if (p.type === 'PLASMA_NOVA') {
       game.screenShake = 0.4;
       let prevX = player.x + 25; let prevY = player.y;
@@ -1279,6 +1274,8 @@ import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missio
       game.comboTimer -= dt;
       if (game.comboTimer <= 0) game.combo = 1;
     }
+
+    if (game.dropCooldown > 0) game.dropCooldown -= dt;
 
     // Movement
     let moveX = input.joyX;
@@ -1838,7 +1835,7 @@ import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missio
     const chip = document.getElementById('hud-mission');
     chip.style.display = game.bossSpawned ? 'none' : '';
     chip.classList.toggle('danger', m.type === 'DEFEND' && game.infection >= 60);
-    chip.textContent = `🎯 ${{
+    chip.textContent = `${{
       COLLECT: `Antigen ${m.progress} / ${m.target}`,
       SURVIVE: `Bertahan ${Math.ceil(m.target - m.progress)} detik lagi`,
       HUNT: `Virus mutan ${m.progress} / ${m.target}`,
@@ -1853,76 +1850,40 @@ import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missio
     hpBar.style.background = hpPct > 50 ? 'linear-gradient(90deg, #4ADE80, #22C55E)' : hpPct > 25 ? 'linear-gradient(90deg, #FBBF24, #F59E0B)' : 'linear-gradient(90deg, #F05252, #DC2626)';
 
     let hearts = '';
-    for (let i = 0; i < 3; i++) hearts += i < player.lives ? '❤️' : '🖤';
-    document.getElementById('hud-lives').textContent = hearts;
+    for (let i = 0; i < 3; i++) hearts += `<span class="${i < player.lives ? 'on' : ''}">${icon('heart')}</span>`;
+    const livesEl = document.getElementById('hud-lives');
+    if (livesEl.dataset.n !== String(player.lives)) { livesEl.dataset.n = player.lives; livesEl.innerHTML = hearts; }
 
-    const weaponNames = { BASIC: 'BASIC', DOUBLE: `DUAL ${Math.ceil(player.weaponTimer)}s`, ROCKET: `ROCKET ${Math.ceil(player.weaponTimer)}s` };
+    const weaponNames = { BASIC: 'Standar', DOUBLE: `Ganda ${Math.ceil(player.weaponTimer)}s`, ROCKET: `Roket ${Math.ceil(player.weaponTimer)}s` };
     document.getElementById('hud-weapon').textContent = weaponNames[player.weapon];
 
     const buffs = [];
-    if (player.shieldTimer > 0) buffs.push(`🛡️${Math.ceil(player.shieldTimer)}s`);
-    if (player.rapidTimer > 0) buffs.push(`🔋${Math.ceil(player.rapidTimer)}s`);
-    if (player.turboTimer > 0) buffs.push(`⏩${Math.ceil(player.turboTimer)}s`);
-    if (game.freezeTimer > 0) buffs.push(`❄️${Math.ceil(game.freezeTimer)}s`);
-    document.getElementById('hud-buffs').textContent = buffs.join(' ');
+    if (player.shieldTimer > 0) buffs.push(`Perisai ${Math.ceil(player.shieldTimer)}s`);
+    if (player.rapidTimer > 0) buffs.push(`Cepat ${Math.ceil(player.rapidTimer)}s`);
+    if (player.turboTimer > 0) buffs.push(`Turbo ${Math.ceil(player.turboTimer)}s`);
+    if (game.freezeTimer > 0) buffs.push(`Beku ${Math.ceil(game.freezeTimer)}s`);
+    document.getElementById('hud-buffs').textContent = buffs.join('  ');
   }
 
   /* --------------------------------------------------------------------------
      PETA LEVEL, PILIH LEVEL & UPGRADE SENJATA
      -------------------------------------------------------------------------- */
-  function buildPetaLevel() {
-    const wrap = document.getElementById('peta-nodes-container');
-    if (!wrap) return;
-    wrap.innerHTML = '<div class="peta-wave-line"></div>';
-    LEVELS_DATA.forEach((lvl) => {
-      const unlocked = lvl.id <= game.unlockedLevel;
-      const stars = game.starsByLevel[lvl.id] || 0;
-      const starsTxt = unlocked ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : '🔒';
-      const node = document.createElement('div');
-      node.className = 'peta-node' + (!unlocked ? ' locked' : lvl.id === game.unlockedLevel ? ' current' : '');
-      node.title = unlocked ? `Main Level ${lvl.id}: ${lvl.zoneTitle}` : `Selesaikan Level ${lvl.id - 1} untuk membuka`;
-      node.innerHTML = `
-        <div class="peta-organ-icon">${lvl.icon}</div>
-        <div class="peta-disc">${lvl.id}</div>
-        <div class="peta-stars">${starsTxt}</div>
-        <div style="font-size:10.5px;font-weight:700;color:#E0F2FE;text-align:center;">${lvl.zoneTitle}</div>
-      `;
-      if (unlocked) {
-        node.addEventListener('click', () => startGame(lvl.id, false));
-      }
-      wrap.appendChild(node);
-    });
-  }
-
   function buildLevelSelectCards() {
     const grid = document.getElementById('level-select-grid');
-    if (!grid) return;
-    const cardThemes = [
-      'linear-gradient(180deg, #991B1B 0%, #450A0A 100%)',
-      'linear-gradient(180deg, #1D4ED8 0%, #172554 100%)',
-      'linear-gradient(180deg, #0F766E 0%, #042F2E 100%)',
-      'linear-gradient(180deg, #4338CA 0%, #1E1B4B 100%)',
-      'linear-gradient(180deg, #9D174D 0%, #3B0764 100%)'
-    ];
     grid.innerHTML = '';
     LEVELS_DATA.forEach((lvl, idx) => {
       const unlocked = lvl.id <= game.unlockedLevel;
-      const stars = game.starsByLevel[lvl.id] || 0;
-      const card = document.createElement('div');
+      const bonus = (game.bonusByLevel[lvl.id] || []).filter(Boolean).length;
+      const card = document.createElement('button');
       card.className = 'level-card' + (!unlocked ? ' locked' : lvl.id === game.unlockedLevel ? ' featured' : '');
-      card.style.background = cardThemes[idx % cardThemes.length];
-      const bonus = game.bonusByLevel[lvl.id] || [];
+      card.style.setProperty('--zone', ZONES[idx].high);
+      card.disabled = !unlocked;
       card.innerHTML = `
-        <div style="font-size:30px;">${unlocked ? lvl.icon : '🔒'}</div>
-        <div class="level-card-num">${lvl.id}</div>
-        <div style="font-family:var(--font-display);font-size:13.5px;color:#F8FAFC;">${lvl.zoneTitle}</div>
-        <div style="font-size:14px;color:#FDE047;margin:2px 0;">${unlocked ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : 'Terkunci'}</div>
-        <div style="font-size:11.5px;font-weight:700;color:#E0F2FE;line-height:1.3;">${missionTitle(MISSIONS[lvl.id], lvl.waves)}</div>
-        <div style="font-size:11px;font-weight:800;color:#BAE6FD;margin-top:4px;">Bonus ${bonus.filter(Boolean).length} / 2</div>
-      `;
-      if (unlocked) {
-        card.addEventListener('click', () => startGame(lvl.id, false));
-      }
+        <span class="level-top"><span class="level-card-num">${lvl.id}</span>${unlocked ? lvl.icon : icon('lock')}</span>
+        <span class="level-name">${lvl.zoneTitle}</span>
+        <span class="level-mission">${unlocked ? missionTitle(MISSIONS[lvl.id], lvl.waves) : `Selesaikan level ${lvl.id - 1} untuk membuka`}</span>
+        ${unlocked ? `<span class="level-foot">${stars(game.starsByLevel[lvl.id] || 0)}<span>Bonus ${bonus}/2</span></span>` : ''}`;
+      if (unlocked) card.addEventListener('click', () => startGame(lvl.id, false));
       grid.appendChild(card);
     });
   }
@@ -1934,11 +1895,12 @@ import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missio
       const btn = document.createElement('button');
       btn.className = 'seg-btn';
       btn.setAttribute('aria-pressed', String(id === game.difficulty));
-      btn.textContent = `${d.icon} ${d.label}`;
+      btn.textContent = d.label;
       btn.addEventListener('click', () => {
         game.difficulty = id;
         storage.setItem(STORAGE_KEYS.DIFFICULTY, id);
         renderDifficulty();
+        syncMenuMeta();
       });
       wrap.appendChild(btn);
     });
@@ -1989,10 +1951,10 @@ import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missio
         <div class="hero-head">${heroFace(h, 62)}<div><strong>${h.name}</strong><span>${h.cell}</span><em>${h.role}</em></div></div>
         ${bar('HP', h.hp)}${bar('Gerak', h.speed)}${bar('Serang', h.dmg)}${bar('Laju', h.rate)}
         <p class="hero-skill">${h.skill}</p>
-        <p class="hero-fact">🧬 ${h.fact}</p>`;
+        <p class="hero-fact">${h.fact}</p>`;
       const btn = document.createElement('button');
       btn.className = `arcade-btn btn-sm ${active ? 'btn-blue' : owned ? 'btn-green' : 'btn-orange'}`;
-      btn.textContent = active ? '✓ DIPAKAI' : owned ? 'PAKAI' : `BUKA ${coins ? `🪙 ${coins}` : `💎 ${gems}`}`;
+      btn.innerHTML = active ? 'Dipakai' : owned ? 'Pakai' : `Buka ${icon(coins ? 'coin' : 'gem')} ${(coins || gems).toLocaleString('id-ID')}`;
       btn.disabled = active || (!owned && (game.coins < coins || game.gems < gems));
       btn.addEventListener('click', () => chooseHero(h));
       card.appendChild(btn);
@@ -2013,12 +1975,12 @@ import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missio
         const card = document.createElement('div');
         card.className = 'info-card upg-card';
         card.innerHTML = `
-          <div class="upg-row"><strong>${u.icon} ${u.name} <small>Lv.${lv}</small></strong></div>
+          <div class="upg-row"><strong>${icon(u.icon)} ${u.name} <small>Lv.${lv}</small></strong></div>
           <div class="stat-segments">${Array.from({ length: MAX_UPGRADE }, (_, i) => `<div class="stat-seg${i < lv ? ' filled' : ''}"></div>`).join('')}</div>
           <div class="upg-effect">${u.show(lv)}${lv < MAX_UPGRADE ? ` → <b>${u.show(lv + 1)}</b>` : ''}</div>`;
         const btn = document.createElement('button');
         btn.className = 'arcade-btn btn-green btn-sm';
-        btn.textContent = lv >= MAX_UPGRADE ? 'MAX' : `🪙 ${cost}`;
+        btn.innerHTML = lv >= MAX_UPGRADE ? 'Maksimal' : `${icon('coin')} ${cost.toLocaleString('id-ID')}`;
         btn.setAttribute('aria-label', `Tingkatkan ${u.name}`);
         btn.disabled = lv >= MAX_UPGRADE || game.coins < cost;
         btn.addEventListener('click', () => buyUpgrade(u.key));
@@ -2066,21 +2028,14 @@ import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missio
     badges.forEach((b) => {
       const card = document.createElement('div');
       card.className = 'info-card';
-      card.style.borderColor = b.done ? '#FDE047' : 'rgba(56, 189, 248, 0.3)';
-      card.style.opacity = b.done ? '1' : '0.62';
       card.innerHTML = `
         <div style="display:flex;align-items:center;gap:12px;">
-          <div style="width:44px;height:44px;flex-shrink:0;border-radius:50%;background:${b.done ? 'rgba(253,224,71,0.22)' : 'rgba(15,23,42,0.85)'};border:2px solid ${b.done ? '#FDE047' : '#475569'};display:flex;align-items:center;justify-content:center;font-size:22px;">
-            ${b.icon}
+          <div class="badge-icon">${b.done ? b.icon : icon('lock')}</div>
+          <div>
+            <div style="font-family:var(--font-display);font-size:15.5px;font-weight:700;color:${b.done ? 'var(--amber)' : 'var(--cell)'};">${b.title}</div>
+            <div style="font-size:12.5px;color:var(--muted);">${b.desc}</div>
           </div>
-          <div style="text-align:left;">
-            <div style="font-family:var(--font-display);font-size:15px;color:${b.done ? '#FDE047' : '#CBD5E1'};">
-              ${b.title} ${b.done ? '✅' : '🔒'}
-            </div>
-            <div style="font-size:12px;color:#94A3B8;">${b.desc}</div>
-          </div>
-        </div>
-      `;
+        </div>`;
       grid.appendChild(card);
     });
   }
@@ -2092,7 +2047,6 @@ import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missio
   function openLevels() {
     sound.unlock();
     renderDifficulty();
-    buildPetaLevel();
     buildLevelSelectCards();
     screens.LEVELS.classList.add('active');
   }
@@ -2111,22 +2065,16 @@ import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missio
   function openSettings() { sound.unlock(); screens.SETTINGS.classList.add('active'); }
 
   document.getElementById('btn-play').addEventListener('click', openPlay);
-  document.getElementById('btn-play-portrait').addEventListener('click', openPlay);
 
   document.getElementById('btn-level-select').addEventListener('click', openLevels);
-  document.getElementById('btn-level-select-portrait').addEventListener('click', openLevels);
 
   document.getElementById('btn-upgrade').addEventListener('click', () => openUpgrade('GEAR'));
-  document.getElementById('btn-upgrade-portrait').addEventListener('click', () => openUpgrade('GEAR'));
 
   document.getElementById('btn-how-to-play').addEventListener('click', openPanduan);
-  document.getElementById('btn-how-to-play-portrait').addEventListener('click', openPanduan);
 
   document.getElementById('btn-achievements').addEventListener('click', openAchievements);
-  document.getElementById('btn-achievements-portrait').addEventListener('click', openAchievements);
 
   document.getElementById('btn-settings').addEventListener('click', openSettings);
-  document.getElementById('btn-settings-portrait').addEventListener('click', openSettings);
 
   document.getElementById('btn-switch-to-science').addEventListener('click', () => {
     screens.HOWTO.classList.remove('active');
@@ -2138,13 +2086,13 @@ import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missio
   });
 
   document.querySelectorAll('[data-gear-tab]').forEach((b) => b.addEventListener('click', () => showGearTab(b.dataset.gearTab)));
-  ['btn-hero', 'btn-hero-portrait'].forEach((id) => document.getElementById(id).addEventListener('click', () => openUpgrade('HERO')));
+  ['btn-hero', 'btn-hero-swap'].forEach((id) => document.getElementById(id).addEventListener('click', () => openUpgrade('HERO')));
 
   document.querySelectorAll('[data-close-modal]').forEach((btn) => {
     btn.addEventListener('click', closeAllModals);
   });
 
-  ['btn-menu-sound', 'btn-menu-sound-portrait', 'btn-pause-sound', 'hud-sound-btn', 'btn-settings-sound'].forEach((id) => {
+  ['btn-menu-sound', 'btn-pause-sound', 'hud-sound-btn', 'btn-settings-sound'].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.addEventListener('click', () => { sound.toggle(); syncSoundButtons(); });
   });
@@ -2192,7 +2140,7 @@ import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missio
     }
   }
 
-  ['btn-menu-fullscreen', 'btn-menu-fullscreen-portrait', 'hud-fullscreen-btn'].forEach((id) => {
+  ['btn-menu-fullscreen', 'hud-fullscreen-btn'].forEach((id) => {
     const btn = document.getElementById(id);
     if (!btn) return;
     if (!document.fullscreenEnabled) {
@@ -2201,20 +2149,6 @@ import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missio
       btn.addEventListener('click', () => toggleFullscreenMode(true));
     }
   });
-
-  const portraitLandBtn = document.getElementById('btn-portrait-landscape');
-  const portraitNote = document.getElementById('portrait-rotate-note');
-  if (portraitLandBtn) {
-    portraitLandBtn.addEventListener('click', () => {
-      sound.unlock();
-      toggleFullscreenMode(true).then((locked) => {
-        if (!locked && portraitNote) {
-          portraitNote.classList.add('visible');
-          setTimeout(() => portraitNote.classList.remove('visible'), 4000);
-        }
-      });
-    });
-  }
 
   document.getElementById('hud-camera-btn').addEventListener('click', toggleCamera);
   document.getElementById('btn-settings-camera').addEventListener('click', toggleCamera);
@@ -2233,7 +2167,7 @@ import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missio
   function disarmReset() { clearTimeout(resetArmed); resetArmed = 0; resetBtn.textContent = resetLabel; }
   resetBtn.addEventListener('click', () => {
     if (!resetArmed) {
-      resetBtn.textContent = '⚠ KETUK LAGI UNTUK MENGHAPUS PROGRES';
+      resetBtn.textContent = 'Ketuk sekali lagi untuk menghapus progres';
       resetArmed = setTimeout(disarmReset, 4000);
       return;
     }
@@ -2286,13 +2220,27 @@ import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missio
      MAIN GAME LOOP
      -------------------------------------------------------------------------- */
   let lastTimestamp = 0;
+  let menuWait = 1;
+  const menuPointer = { x: 0, y: 0 };
+  const reducedMotion = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  window.addEventListener('pointermove', (e) => {
+    menuPointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+    menuPointer.y = (e.clientY / window.innerHeight) * 2 - 1;
+  });
   function gameLoop(timestamp) {
     if (!lastTimestamp) lastTimestamp = timestamp;
     const rawDt = (timestamp - lastTimestamp) / 1000;
     lastTimestamp = timestamp;
     const dt = Math.min(0.05, Math.max(0, rawDt));
     update(dt);
-    if (game.state !== GAME_STATES.MENU) { // menu tertutup gambar penuh: hemat baterai
+    if (game.state === GAME_STATES.MENU) {
+      // Menu cukup 30 fps, dan berhenti saat jendela lain menutupinya (hemat baterai)
+      menuWait += rawDt;
+      if (menuWait >= (reducedMotion ? 0.5 : 0.031) && !isAnyModalOpen()) {
+        view3d.renderMenu({ zone: game.unlockedLevel - 1, pointer: menuPointer }, reducedMotion ? 0.0001 : Math.min(0.05, menuWait));
+        menuWait = 0;
+      }
+    } else {
       const playing = game.state === GAME_STATES.PLAYING;
       view3d.render({ game, player, playing, dead: game.state === GAME_STATES.GAME_OVER }, dt, rawDt);
     }
@@ -2300,6 +2248,7 @@ import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missio
   }
 
   function bootGame() {
+    hydrateIcons();
     resizeCanvas();
     syncMenuMeta();
     buildLevelSelectCards();
