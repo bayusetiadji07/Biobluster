@@ -19,8 +19,8 @@ export default function App() {
     >
       <iframe
         ref={iframeRef}
-        src="/assets/aistudio/bio_blaster_the_immune_defense_5f0b642a.html"
-        title="Bio Blaster - The Immune Defense"
+        src="/game.html"
+        title="Bio Blaster 3D - The Immune Defense"
         className="w-full h-full border-0 block"
         allow="autoplay; fullscreen"
         allowFullScreen

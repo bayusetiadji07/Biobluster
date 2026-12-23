@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>BIO BLASTER 3D – THE IMMUNE DEFENSE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/src/game/game.css" />
+</head>
+<body>
+  <div id="app-shell">
+    <div id="game-stage">
+      <div id="canvas-wrap">
+        <canvas id="gameCanvas"></canvas>
+        <canvas id="overlayCanvas"></canvas>
+      </div>
+
+      <!-- ======================================================================
+           IN-GAME HUD (NEON GAME UI KIT)
+           ====================================================================== -->
+      <div id="hud-layer">
+        <div>
+          <div class="hud-top">
+            <!-- Kiri: Avatar WBC-01 + Lv + HP Bar & Energy/Wave Progress -->
+            <div class="hud-avatar-group">
+              <div class="hud-avatar-circle">
+                <svg width="24" height="24" viewBox="0 0 60 60" fill="none">
+                  <circle cx="30" cy="30" r="22" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="4"/>
+                  <rect x="16" y="19" width="28" height="11" rx="5.5" fill="#0EA5E9" stroke="#1E3A8A" stroke-width="2.5"/>
+                  <circle cx="24" cy="24.5" r="2.2" fill="#FFFFFF"/>
+                  <circle cx="36" cy="24.5" r="2.2" fill="#FFFFFF"/>
+                  <path d="M25 38Q30 42 35 38" stroke="#0F172A" stroke-width="3" stroke-linecap="round" fill="none"/>
+                </svg>
+                <span class="hud-lv-pill" id="hud-level-badge">Lv.1</span>
+              </div>
+              <div class="hud-bars-stack">
+                <div style="display:flex;align-items:center;gap:5px;">
+                  <span style="font-size:12px;">❤️</span>
+                  <div class="hp-bar-outer"><div class="hp-bar-inner" id="hud-hp-bar"></div></div>
+                </div>
+                <div style="display:flex;align-items:center;gap:5px;">
+                  <span style="font-size:12px;">⚡</span>
+                  <div class="energy-bar-outer"><div class="energy-bar-inner" id="hud-progress-bar"></div></div>
+                  <span style="font-size:10px;font-weight:800;color:#53F0E5;" id="hud-wave-text">1/3</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tengah: Nyawa (Hati), Senjata Aktif, Buff -->
+            <div class="hud-center-pill">
+              <span id="hud-lives" style="font-size:14px;letter-spacing:1px;">❤️❤️❤️</span>
+              <span style="color:#38BDF8;font-family:var(--font-display);font-size:12px;" id="hud-weapon">BASIC</span>
+              <span id="hud-buffs" style="font-size:11px;font-weight:800;color:#FDE047;"></span>
+            </div>
+
+            <!-- Kanan: Skor, Bio-Coins, Fullscreen, Sound & Pause -->
+            <div class="hud-right-group">
+              <div class="currency-pill hud-score-pill" style="padding:4px 11px;">
+                <span title="Skor">⭐</span>
+                <b id="hud-score" style="color:#FDE047;">0</b>
+                <span id="hud-combo-badge" style="display:none;background:#FDE047;color:#0F172A;padding:0 6px;border-radius:999px;font-size:11px;">x2</span>
+                <span class="hud-hide-xs" style="color:#475569;">|</span>
+                <span title="Bio-Coin">🪙</span>
+                <b id="hud-coins" style="color:#FFFFFF;">0</b>
+                <span class="hud-hide-xs" style="color:#475569;font-size:11px;">|</span>
+                <span class="hud-hide-xs" id="hud-timer" style="font-size:12px;color:#BAE6FD;">00:00</span>
+              </div>
+              <button class="hud-circle-btn" id="hud-camera-btn" title="Ganti Sudut Kamera (C)" aria-label="Ganti Sudut Kamera">🎥</button>
+              <button class="hud-circle-btn" id="hud-fullscreen-btn" title="Layar Penuh (Fullscreen)" aria-label="Layar Penuh">⛶</button>
+              <button class="hud-circle-btn" id="hud-sound-btn" title="Suara On/Off" aria-label="Suara">🔊</button>
+              <button class="hud-circle-btn" id="hud-pause-btn" title="Pause (P / ESC)" aria-label="Pause">⏸</button>
+            </div>
+          </div>
+
+          <!-- Boss Health Bar -->
+          <div id="boss-hud">
+            <div style="width:100%;display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-family:var(--font-display);font-size:13px;color:#FFFFFF;" id="boss-name-text">BOSS: BACTERIAL GIANT</span>
+              <span style="font-size:11px;font-weight:800;color:#FDE047;" id="boss-phase-text">FASE 1</span>
+            </div>
+            <div class="boss-bar-outer"><div class="boss-bar-inner" id="boss-hp-bar"></div></div>
+          </div>
+        </div>
+
+        <!-- Bawah: Info Sistem Kekebalan Tubuh Saat Game Berjalan -->
+        <div class="hud-bottom-dock">
+          <div id="live-immune-info">
+            <div style="font-size:22px;line-height:1;flex-shrink:0;" id="live-info-icon">💡</div>
+            <div style="text-align:left;min-width:0;">
+              <div class="info-badge-pill" id="live-info-tag">INFO SISTEM IMUN</div>
+              <div style="font-size:clamp(11px, 1.15vw, 13.5px);font-weight:700;color:#E0F2FE;line-height:1.35;" id="trivia-text">
+                Leukosit (Sel Darah Putih) berpatroli di pembuluh darah untuk melawan patogen.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================================================================
+           KONTROL SENTUH (HP, TABLET & PID / PAPAN INTERAKTIF DIGITAL)
+           ====================================================================== -->
+      <div id="touch-controls">
+        <div id="joystick-zone" aria-label="Joystick Gerak">
+          <span class="joy-arrow" style="top:8px;">▲</span>
+          <span class="joy-arrow" style="bottom:8px;">▼</span>
+          <span class="joy-arrow" style="left:9px;">◀</span>
+          <span class="joy-arrow" style="right:9px;">▶</span>
+          <div id="joystick-knob"></div>
+        </div>
+        <div class="right-touch-cluster">
+          <button id="autofire-btn" aria-label="Tembak Otomatis" title="Tembak Otomatis (Cocok untuk HP/PID)">
+            <span style="font-size:16px;">🔥</span>
+            <span id="autofire-label">AUTO OFF</span>
+          </button>
+          <button id="shoot-btn" aria-label="Tombol Tembak">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <circle cx="12" cy="12" r="8"></circle>
+              <line x1="12" y1="2" x2="12" y2="6"></line>
+              <line x1="12" y1="18" x2="12" y2="22"></line>
+              <line x1="2" y1="12" x2="6" y2="12"></line>
+              <line x1="18" y1="12" x2="22" y2="12"></line>
+            </svg>
+            <span>TEMBAK</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ======================================================================
+           1. MAIN MENU SCREEN (SESUAI GAMBAR HALAMAN AWAL BIO BLASTER)
+           ====================================================================== -->
+      <div id="screen-menu" class="screen-overlay active">
+        <!-- Tampilan Landscape / Widescreen 16:9 (PC, PID, Tablet Landscape, HP Landscape) -->
+        <div id="menu-hero-frame">
+          <div id="menu-status-bar">
+            <span class="menu-mini-stat" title="Bio-Coin">🪙 <b id="menu-coins" style="color:#FDE047;">0</b></span>
+            <span class="menu-mini-stat" title="DNA Gem">💎 <b id="menu-gems" style="color:#C084FC;">0</b></span>
+            <button class="menu-mini-fs" id="btn-menu-fullscreen" title="Layar Penuh (Fullscreen)" aria-label="Layar Penuh">⛶</button>
+          </div>
+
+          <button class="hero-hotspot" id="btn-menu-sound" title="Suara On/Off" aria-label="Suara">
+            <span class="sound-muted-badge" id="menu-sound-muted-badge">🔇</span>
+          </button>
+
+          <button class="hero-hotspot" id="btn-play" title="Mulai Petualangan" aria-label="Mulai"></button>
+
+          <div class="hero-nav-row">
+            <button class="hero-circle-hotspot" id="btn-how-to-play" title="Panduan & Materi Imun" aria-label="Panduan"></button>
+            <button class="hero-circle-hotspot" id="btn-level-select" title="Pilih Level" aria-label="Level"></button>
+            <button class="hero-circle-hotspot" id="btn-upgrade" title="Upgrade Senjata" aria-label="Upgrade"></button>
+            <button class="hero-circle-hotspot" id="btn-achievements" title="Pencapaian & Statistik" aria-label="Pencapaian"></button>
+            <button class="hero-circle-hotspot" id="btn-settings" title="Pengaturan" aria-label="Pengaturan"></button>
+          </div>
+        </div>
+
+        <!-- Tampilan Portrait (HP Portrait & Tablet Portrait) -->
+        <div id="menu-portrait-shell">
+          <div class="portrait-topbar">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <div class="currency-pill"><span>🪙</span> <span id="menu-coins-portrait" style="color:#FDE047;">0</span></div>
+              <div class="currency-pill"><span>💎</span> <span id="menu-gems-portrait" style="color:#C084FC;">0</span></div>
+              <div class="currency-pill"><span>🏆</span> <span id="menu-highscore-portrait" style="color:#53F0E5;">0</span></div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button class="hud-circle-btn" id="btn-menu-fullscreen-portrait" title="Layar Penuh" aria-label="Layar Penuh">⛶</button>
+              <button class="hud-circle-btn" id="btn-menu-sound-portrait" title="Suara On/Off" aria-label="Suara">🔊</button>
+            </div>
+          </div>
+
+          <div class="portrait-art-banner">
+            <img src="/assets/aistudio/Bio_Blaster__Immune_Cell_Adventure_62f08333.png" alt="Bio Blaster - Petualangan Sel Imun Melawan Virus dan Bakteri" />
+            <div class="portrait-art-fade"></div>
+          </div>
+
+          <div class="portrait-actions-panel">
+            <button class="arcade-btn btn-orange portrait-mulai-btn" id="btn-play-portrait">▶ Mulai</button>
+
+            <button class="portrait-rotate-pill" id="btn-portrait-landscape" type="button">
+              <span>📱↔️</span>
+              <span>Buka Mode Landscape (16:9)</span>
+            </button>
+            <div id="portrait-rotate-note">Putar HP ke posisi mendatar (Landscape) untuk tampilan layar penuh!</div>
+
+            <div class="portrait-nav-grid">
+              <button class="portrait-nav-item" id="btn-how-to-play-portrait">
+                <div class="portrait-nav-circle">📖</div>
+                <span>Panduan</span>
+              </button>
+              <button class="portrait-nav-item" id="btn-level-select-portrait">
+                <div class="portrait-nav-circle">🎮</div>
+                <span>Level</span>
+              </button>
+              <button class="portrait-nav-item" id="btn-upgrade-portrait">
+                <div class="portrait-nav-circle">⬆️</div>
+                <span>Upgrade</span>
+              </button>
+              <button class="portrait-nav-item" id="btn-achievements-portrait">
+                <div class="portrait-nav-circle">🏆</div>
+                <span>Pencapaian</span>
+              </button>
+              <button class="portrait-nav-item" id="btn-settings-portrait">
+                <div class="portrait-nav-circle">⚙️</div>
+                <span>Pengaturan</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================================================================
+           2. PEMILIHAN LEVEL & PETA LEVEL MODAL
+           ====================================================================== -->
+      <div id="screen-levels" class="screen-overlay">
+        <div class="arcade-panel">
+          <div class="panel-header">
+            <h2 class="panel-title">🎮 PILIH LEVEL</h2>
+            <button class="arcade-btn btn-red btn-sm" data-close-modal>✕ TUTUP</button>
+          </div>
+          <div class="neon-card peta-level-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <span class="ribbon-tag" style="font-size:13px;">🗺️ Peta Pertahanan Tubuh</span>
+              <span style="font-size:11.5px;font-weight:700;color:#BAE6FD;">Pilih zona yang sudah terbuka</span>
+            </div>
+            <div class="peta-nodes-wrap" id="peta-nodes-container">
+              <div class="peta-wave-line"></div>
+            </div>
+          </div>
+          <div class="grid-5" id="level-select-grid"></div>
+        </div>
+      </div>
+
+      <!-- ======================================================================
+           3. UPGRADE SENJATA MODAL (SESUAI NEON GAME UI KIT)
+           ====================================================================== -->
+      <div id="screen-upgrade" class="screen-overlay">
+        <div class="arcade-panel" style="max-width:700px;">
+          <div class="panel-header">
+            <h2 class="panel-title">⬆ UPGRADE SENJATA</h2>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div class="currency-pill"><span>🪙</span> <span id="upg-coins-display" style="color:#FDE047;">0</span></div>
+              <button class="arcade-btn btn-red btn-sm" data-close-modal>✕</button>
+            </div>
+          </div>
+
+          <div class="grid-2" style="align-items:center;">
+            <div class="info-card" style="text-align:center;">
+              <h4 id="upg-weapon-title">Bio-Blaster Lv.1</h4>
+              <div style="display:flex;align-items:center;justify-content:center;gap:14px;margin:14px 0;">
+                <div style="padding:12px;border-radius:16px;background:rgba(39,184,255,0.12);border:2px solid #38BDF8;">
+                  <svg width="68" height="56" viewBox="0 0 80 60" fill="none">
+                    <rect x="12" y="18" width="44" height="20" rx="8" fill="#E0F2FE" stroke="#1E3A8A" stroke-width="3.5"/>
+                    <rect x="44" y="21" width="22" height="12" rx="4" fill="#38BDF8" stroke="#1E3A8A" stroke-width="3"/>
+                    <rect x="18" y="36" width="14" height="16" rx="4" fill="#93C5FD" stroke="#1E3A8A" stroke-width="3"/>
+                    <circle cx="68" cy="27" r="5" fill="#FDE047"/>
+                  </svg>
+                  <div style="font-family:var(--font-display);font-size:12px;color:#BAE6FD;" id="upg-curr-lv">Lv.1</div>
+                </div>
+                <span style="font-size:24px;color:#FDE047;font-weight:900;">»</span>
+                <div style="padding:12px;border-radius:16px;background:rgba(253,224,71,0.12);border:2px solid #FDE047;">
+                  <svg width="68" height="56" viewBox="0 0 80 60" fill="none">
+                    <rect x="10" y="16" width="48" height="22" rx="9" fill="#38BDF8" stroke="#1E3A8A" stroke-width="3.5"/>
+                    <rect x="46" y="19" width="24" height="14" rx="5" fill="#FDE047" stroke="#9A3412" stroke-width="3"/>
+                    <rect x="16" y="36" width="16" height="17" rx="4" fill="#0284C7" stroke="#1E3A8A" stroke-width="3"/>
+                    <circle cx="72" cy="26" r="6" fill="#FB7185"/>
+                  </svg>
+                  <div style="font-family:var(--font-display);font-size:12px;color:#FDE047;" id="upg-next-lv">Lv.2</div>
+                </div>
+              </div>
+              <p style="font-size:12px;color:#BAE6FD;">Tingkatkan kekuatan tembakan, kecepatan menembak, dan ketahanan WBC-01 menggunakan Bio-Coin!</p>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div class="info-card" style="padding:11px 14px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                  <span style="font-family:var(--font-display);color:#BAE6FD;font-size:14px;">⚡ Damage</span>
+                  <button class="arcade-btn btn-green btn-sm" id="btn-upg-dmg">🪙 150</button>
+                </div>
+                <div class="stat-segments" id="seg-dmg"></div>
+              </div>
+
+              <div class="info-card" style="padding:11px 14px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                  <span style="font-family:var(--font-display);color:#BAE6FD;font-size:14px;">🔥 Fire Rate</span>
+                  <button class="arcade-btn btn-green btn-sm" id="btn-upg-rate">🪙 150</button>
+                </div>
+                <div class="stat-segments" id="seg-rate"></div>
+              </div>
+
+              <div class="info-card" style="padding:11px 14px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                  <span style="font-family:var(--font-display);color:#BAE6FD;font-size:14px;">🛡️ Ketahanan HP</span>
+                  <button class="arcade-btn btn-green btn-sm" id="btn-upg-hp">🪙 150</button>
+                </div>
+                <div class="stat-segments" id="seg-hp"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================================================================
+           4. HOW TO PLAY MODAL
+           ====================================================================== -->
+      <div id="screen-howto" class="screen-overlay">
+        <div class="arcade-panel" style="max-width:780px;">
+          <div class="panel-header" style="flex-wrap:wrap;">
+            <h2 class="panel-title">📖 PANDUAN BERMAIN</h2>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button class="arcade-btn btn-blue btn-sm" id="btn-switch-to-science">🧬 Materi Sistem Imun</button>
+              <button class="arcade-btn btn-red btn-sm" data-close-modal>✕ TUTUP</button>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:14px;">
+            <div class="info-card">
+              <h4>Kontrol Komputer</h4>
+              <div style="display:flex;flex-direction:column;gap:12px;padding:4px 6px;">
+                <div style="display:flex;align-items:center;gap:14px;">
+                  <div style="display:flex;flex-direction:column;align-items:center;gap:3px;">
+                    <span class="kbd-chip">W</span>
+                    <div style="display:flex;gap:3px;"><span class="kbd-chip">A</span><span class="kbd-chip">S</span><span class="kbd-chip">D</span></div>
+                  </div>
+                  <span style="font-family:var(--font-display);font-size:15px;">: Gerak (atau Tombol Panah)</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:14px;">
+                  <span class="kbd-chip" style="min-width:84px;">Space</span>
+                  <span style="font-family:var(--font-display);font-size:15px;">: Menembak</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:14px;">
+                  <span class="kbd-chip" style="min-width:84px;">P / Esc</span>
+                  <span style="font-family:var(--font-display);font-size:15px;">: Pause</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:14px;">
+                  <span class="kbd-chip" style="min-width:84px;">C</span>
+                  <span style="font-family:var(--font-display);font-size:15px;">: Ganti kamera (Kejar / Samping)</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="info-card">
+              <h4>Kontrol HP / Tablet / PID</h4>
+              <div style="display:flex;flex-direction:column;gap:11px;justify-content:center;padding:6px 10px;">
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <div style="width:42px;height:42px;flex-shrink:0;border-radius:50%;background:radial-gradient(circle at 35% 35%,#7DD3FC,#0284C7);border:3px solid #BAE6FD;display:flex;align-items:center;justify-content:center;">
+                    <div style="width:18px;height:18px;border-radius:50%;background:#38BDF8;border:2px solid #FFF;"></div>
+                  </div>
+                  <span style="font-family:var(--font-display);font-size:14px;">Joystick Kiri / Geser Layar Langsung</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <div style="width:42px;height:42px;flex-shrink:0;border-radius:50%;background:radial-gradient(circle at 35% 35%,#FDE047,#EA580C);border:3px solid #FEF08A;display:flex;align-items:center;justify-content:center;color:#FFF;font-size:18px;">⊕</div>
+                  <span style="font-family:var(--font-display);font-size:14px;">Tombol Tembak / 🔥 AUTO Tembak</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="info-card">
+            <div class="grid-3" style="text-align:center;">
+              <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+                <div style="width:46px;height:46px;border-radius:50%;background:#F05252;border:2.5px solid #FECDD3;display:flex;align-items:center;justify-content:center;font-size:22px;">🦠</div>
+                <span style="font-family:var(--font-display);font-size:14px;">Lumpuhkan Patogen</span>
+              </div>
+              <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+                <div style="width:46px;height:46px;border-radius:50%;background:#22C55E;border:2.5px solid #DCFCE7;display:flex;align-items:center;justify-content:center;font-size:22px;">✚</div>
+                <span style="font-family:var(--font-display);font-size:14px;">Ambil Power-Up & Coin</span>
+              </div>
+              <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+                <div style="width:46px;height:46px;border-radius:50%;background:#9333EA;border:2.5px solid #FDE047;display:flex;align-items:center;justify-content:center;font-size:22px;">👾</div>
+                <span style="font-family:var(--font-display);font-size:14px;">Kalahkan Boss Zona</span>
+              </div>
+            </div>
+            <p style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(56,189,248,0.25);font-size:12.5px;text-align:center;color:#BAE6FD;">
+              <b>10 Power-Up Boost:</b> Antibody Y Swarm • Energy Cell • Dual Blaster • Hex-Shield • Turbo Speed • Medkit Heal • Extra Life • Bio-Rocket Spread • Cryo-Freeze • Plasma Nova
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================================================================
+           5. KOLEKSI IMUN / SCIENCE GUIDE MODAL
+           ====================================================================== -->
+      <div id="screen-science" class="screen-overlay">
+        <div class="arcade-panel">
+          <div class="panel-header" style="flex-wrap:wrap;">
+            <h2 class="panel-title">🧬 MATERI SISTEM IMUN</h2>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button class="arcade-btn btn-blue btn-sm" id="btn-switch-to-howto">❓ Cara Bermain</button>
+              <button class="arcade-btn btn-red btn-sm" data-close-modal>✕ TUTUP</button>
+            </div>
+          </div>
+
+          <div class="info-card" style="margin-bottom:12px;border-color:#FDE047;">
+            <h4>🔬 Mengenal Karakter WBC-01</h4>
+            <p>Karakter <b>WBC-01</b> mewakili <b>leukosit (sel darah putih)</b>. Dalam tubuh manusia, leukosit berpatroli melalui aliran darah dan jaringan untuk mendeteksi patogen, melakukan <b>fagositosis</b> (menelan mikroba), serta memicu pembentukan <b>antibodi</b> spesifik.</p>
+          </div>
+
+          <div class="grid-2">
+            <div class="info-card">
+              <h4>1. Leukosit & Pertahanan Nonspesifik</h4>
+              <p>Merupakan garis pertahanan pertama dan kedua (seperti kulit, mukus, inflamasi, dan sel fagosit) yang langsung melawan berbagai jenis patogen tanpa membedakan jenisnya.</p>
+            </div>
+            <div class="info-card">
+              <h4>2. Virus vs Bakteri vs Parasit</h4>
+              <p><b>Virus</b> bukan sel dan membutuhkan <b>sel inang</b> untuk bereplikasi. <b>Bakteri</b> adalah sel prokariotik mandiri. <b>Parasit</b> hidup menumpang dan merugikan inangnya.</p>
+            </div>
+            <div class="info-card">
+              <h4>3. Mekanisme Fagositosis</h4>
+              <p>Sel fagosit seperti <b>makrofag</b> dan neutrofil menjulurkan pseudopodia untuk mengelilingi, menelan, dan mencerna patogen menggunakan enzim lisosom.</p>
+            </div>
+            <div class="info-card">
+              <h4>4. Antibodi Y & Pengikatan Antigen</h4>
+              <p><b>Antibodi</b> (imunoglobulin) berbentuk huruf <b>Y</b> dihasilkan oleh <b>limfosit B</b> untuk mengikat <b>antigen</b> spesifik pada patogen agar mudah dilumpuhkan.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================================================================
+           5B. PENCAPAIAN & STATISTIK MODAL
+           ====================================================================== -->
+      <div id="screen-achievements" class="screen-overlay">
+        <div class="arcade-panel" style="max-width:780px;">
+          <div class="panel-header">
+            <h2 class="panel-title">🏆 PENCAPAIAN & STATISTIK</h2>
+            <button class="arcade-btn btn-red btn-sm" data-close-modal>✕ TUTUP</button>
+          </div>
+          <div class="grid-3" style="margin-bottom:14px;text-align:center;">
+            <div class="info-card">
+              <div style="font-size:24px;">🏆</div>
+              <div style="font-family:var(--font-display);font-size:22px;color:#FDE047;" id="ach-highscore">0</div>
+              <div style="font-size:12px;color:#94A3B8;">Skor Tertinggi</div>
+            </div>
+            <div class="info-card">
+              <div style="font-size:24px;">⭐</div>
+              <div style="font-family:var(--font-display);font-size:22px;color:#53F0E5;" id="ach-stars">0 / 15</div>
+              <div style="font-size:12px;color:#94A3B8;">Total Bintang Level</div>
+            </div>
+            <div class="info-card">
+              <div style="font-size:24px;">🦠</div>
+              <div style="font-family:var(--font-display);font-size:22px;color:#4ADE80;" id="ach-kills">0</div>
+              <div style="font-size:12px;color:#94A3B8;">Patogen Dilumpuhkan</div>
+            </div>
+          </div>
+          <div class="grid-2" id="achievements-grid"></div>
+        </div>
+      </div>
+
+      <!-- ======================================================================
+           6. PENGATURAN MODAL
+           ====================================================================== -->
+      <div id="screen-settings" class="screen-overlay">
+        <div class="arcade-panel" style="max-width:460px;text-align:center;">
+          <div class="panel-header">
+            <h2 class="panel-title">⚙ PENGATURAN</h2>
+            <button class="arcade-btn btn-red btn-sm" data-close-modal>✕</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <button class="arcade-btn btn-blue" id="btn-settings-sound">🔊 EFEK SUARA: ON</button>
+            <button class="arcade-btn btn-blue" id="btn-settings-touch">📱 KONTROL SENTUH (HP/TAB/PID): AUTO</button>
+            <button class="arcade-btn btn-blue" id="btn-settings-camera">🎥 KAMERA: KEJAR</button>
+            <button class="arcade-btn btn-blue" id="btn-settings-quality">✨ GRAFIS 3D: AUTO</button>
+            <button class="arcade-btn btn-red btn-sm" id="btn-reset-progress">🗑 RESET PROGRES SIMPANAN</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================================================================
+           7. PAUSE SCREEN
+           ====================================================================== -->
+      <div id="screen-pause" class="screen-overlay">
+        <div class="arcade-panel" style="max-width:420px;text-align:center;">
+          <h2 class="panel-title" style="margin-bottom:8px;">⏸️ GAME PAUSED</h2>
+          <p style="font-size:14px;color:#CBD5E1;margin-bottom:18px;">Pertahanan imun sedang dijeda sementara.</p>
+          <div style="display:flex;flex-direction:column;gap:11px;">
+            <button class="arcade-btn btn-orange" id="btn-resume">▶ LANJUTKAN</button>
+            <button class="arcade-btn btn-blue" id="btn-restart-level">🔄 ULANGI LEVEL</button>
+            <button class="arcade-btn btn-blue btn-sm" id="btn-pause-sound">🔊 SUARA: ON</button>
+            <button class="arcade-btn btn-red" id="btn-pause-menu">🏠 MENU UTAMA</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================================================================
+           8. LEVEL SELESAI! & BIO KNOWLEDGE (NEON GAME UI KIT)
+           ====================================================================== -->
+      <div id="screen-level-complete" class="screen-overlay">
+        <div id="lc-stage-summary" class="arcade-panel" style="max-width:480px;text-align:center;">
+          <div class="ribbon-tag" style="font-size:22px;padding:6px 26px;margin-bottom:8px;">Level Selesai!</div>
+          <div id="lc-stars" style="font-size:40px;margin:4px 0 10px;filter:drop-shadow(0 4px 10px rgba(253,224,71,0.6));">⭐⭐⭐</div>
+
+          <div class="info-card" style="margin-bottom:14px;padding:12px 18px;">
+            <div style="font-family:var(--font-display);font-size:20px;color:#FFFFFF;margin-bottom:10px;">
+              Skor : <span id="lc-score" style="color:#FDE047;">0</span>
+            </div>
+            <div class="grid-3" style="gap:8px;">
+              <div style="background:rgba(15,28,68,0.9);border:1.5px solid #38BDF8;border-radius:14px;padding:8px;">
+                <div style="font-size:20px;">🪙</div>
+                <div style="font-family:var(--font-display);color:#FDE047;font-size:15px;" id="lc-coins">+0</div>
+                <div style="font-size:10px;color:#94A3B8;">Bio-Coin</div>
+              </div>
+              <div style="background:rgba(15,28,68,0.9);border:1.5px solid #38BDF8;border-radius:14px;padding:8px;">
+                <div style="font-size:20px;">💎</div>
+                <div style="font-family:var(--font-display);color:#C084FC;font-size:15px;" id="lc-gems">+0</div>
+                <div style="font-size:10px;color:#94A3B8;">DNA Gem</div>
+              </div>
+              <div style="background:rgba(15,28,68,0.9);border:1.5px solid #38BDF8;border-radius:14px;padding:8px;">
+                <div style="font-size:20px;">🦠</div>
+                <div style="font-family:var(--font-display);color:#53F0E5;font-size:15px;" id="lc-kills">0</div>
+                <div style="font-size:10px;color:#94A3B8;">Dikalahkan</div>
+              </div>
+            </div>
+          </div>
+
+          <button class="arcade-btn btn-orange" id="btn-open-bioknowledge" style="width:100%;">
+            📖 BIO KNOWLEDGE &raquo;
+          </button>
+        </div>
+
+        <div id="lc-stage-knowledge" class="arcade-panel" style="display:none;max-width:560px;text-align:center;">
+          <div class="ribbon-tag" style="font-size:20px;padding:5px 22px;margin-bottom:6px;">
+            🧬 BIO KNOWLEDGE <span id="bio-badge" style="color:#FDE047;margin-left:4px;">(Level 1)</span>
+          </div>
+
+          <div class="bio-knowledge-card">
+            <div id="bio-illustration" style="display:flex;justify-content:center;align-items:center;"></div>
+            <div>
+              <h3 style="font-family:var(--font-display);font-size:17px;color:#1E3A8A;margin-bottom:6px;" id="bio-title">
+                Peran Leukosit
+              </h3>
+              <p style="font-size:14px;color:#0F172A;font-weight:700;line-height:1.45;margin-bottom:8px;" id="bio-fact"></p>
+              <p style="font-size:12.5px;color:#0369A1;font-weight:600;line-height:1.4;" id="bio-relation"></p>
+            </div>
+          </div>
+
+          <button class="arcade-btn btn-orange" id="btn-next-level" style="width:100%;">
+            🧠 Lanjut ke Kuis &raquo;
+          </button>
+        </div>
+
+        <!-- KUIS SINGKAT (soal ada di src/game/quiz.js) -->
+        <div id="lc-stage-quiz" class="arcade-panel" style="display:none;max-width:640px;text-align:center;">
+          <div class="ribbon-tag" style="font-size:20px;padding:5px 22px;margin-bottom:10px;">
+            🧠 KUIS IMUN <span id="quiz-progress" style="color:#FDE047;margin-left:4px;">1 / 2</span>
+          </div>
+          <h3 id="quiz-question"></h3>
+          <div id="quiz-options"></div>
+          <div id="quiz-feedback" role="status" aria-live="polite"></div>
+          <button class="arcade-btn btn-orange" id="btn-quiz-next" style="width:100%;" disabled>Pilih jawaban dulu</button>
+        </div>
+      </div>
+
+      <!-- ======================================================================
+           9. GAME OVER SCREEN
+           ====================================================================== -->
+      <div id="screen-gameover" class="screen-overlay" style="background:radial-gradient(circle at 50% 45%, rgba(127, 29, 29, 0.85) 0%, rgba(7, 13, 28, 0.96) 100%);">
+        <div class="arcade-panel" style="max-width:440px;text-align:center;border-color:#F05252;">
+          <h2 style="font-family:var(--font-display);font-style:italic;font-size:clamp(34px,4.5vw,48px);color:#F05252;text-shadow:0 4px 0 #450A0A;">
+            GAME OVER
+          </h2>
+
+          <div style="margin:6px auto 10px;display:flex;justify-content:center;">
+            <svg width="120" height="105" viewBox="0 0 160 140" fill="none">
+              <path d="M80 22C94 21 105 28 111 36C122 34 134 44 136 56C145 66 146 82 140 94C146 106 141 122 130 130C120 136 96 136 80 134C62 136 38 134 28 126C18 116 18 98 26 86C20 74 24 56 36 48C42 36 56 28 68 32C73 25 76 22 80 22Z" fill="#CBD5E1" stroke="#1E3A8A" stroke-width="5"/>
+              <path d="M56 72L70 80L56 88" stroke="#1E3A8A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M108 72L94 80L108 88" stroke="#1E3A8A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M72 104Q82 96 92 104" stroke="#1E3A8A" stroke-width="4" stroke-linecap="round" fill="none"/>
+              <path d="M16 42L28 54M28 42L16 54" stroke="#F05252" stroke-width="4" stroke-linecap="round"/>
+              <path d="M134 34L144 44M144 34L134 44" stroke="#F05252" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+          </div>
+
+          <div class="info-card" style="margin-bottom:14px;padding:12px 16px;">
+            <div style="font-family:var(--font-display);font-size:20px;color:#FFFFFF;">
+              Skor Akhir : <span id="go-score" style="color:#FDE047;">0</span>
+            </div>
+            <div style="font-size:13px;color:#94A3B8;margin-top:4px;">
+              Skor Tertinggi : <b id="go-highscore" style="color:#53F0E5;">0</b>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <button class="arcade-btn btn-orange" id="btn-retry">COBA LAGI</button>
+            <button class="arcade-btn btn-blue btn-sm" id="btn-go-menu">MENU UTAMA</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================================================================
+           10. VICTORY SCREEN
+           ====================================================================== -->
+      <div id="screen-victory" class="screen-overlay" style="background:radial-gradient(circle at 50% 40%, rgba(245, 158, 11, 0.32) 0%, rgba(7, 13, 28, 0.96) 75%);">
+        <div class="arcade-panel" style="max-width:540px;text-align:center;border-color:#FDE047;">
+          <h2 style="font-family:var(--font-display);font-style:italic;font-size:clamp(34px,4.8vw,50px);background:linear-gradient(180deg,#FFFBEB,#FDE047,#F59E0B);-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 4px 0 #1E3A8A);line-height:1;">
+            VICTORY!
+          </h2>
+          <div class="ribbon-tag" style="margin:6px 0 8px;">IMMUNE DEFENDER!</div>
+
+          <div style="margin:4px auto 8px;display:flex;justify-content:center;">
+            <svg class="hero-float" width="120" height="110" viewBox="0 0 180 155" fill="none">
+              <circle cx="90" cy="78" r="68" fill="#38BDF8" opacity="0.25"/>
+              <ellipse cx="34" cy="64" rx="12" ry="10" fill="#DBEAFE" stroke="#1E3A8A" stroke-width="4"/>
+              <ellipse cx="146" cy="64" rx="12" ry="10" fill="#DBEAFE" stroke="#1E3A8A" stroke-width="4"/>
+              <path d="M90 22C104 21 114 28 120 36C131 34 143 44 145 56C154 66 155 82 149 94C155 106 150 122 139 130C129 138 106 140 90 136C74 140 51 138 41 130C30 122 25 106 31 94C25 82 26 66 35 56C37 44 49 34 60 36C66 28 76 21 90 22Z" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="5"/>
+              <rect x="52" y="54" width="76" height="32" rx="16" fill="#0284C7" stroke="#1E3A8A" stroke-width="4.5"/>
+              <ellipse cx="74" cy="70" rx="8" ry="10" fill="#0F172A"/>
+              <circle cx="77" cy="66" r="3" fill="#FFFFFF"/>
+              <ellipse cx="106" cy="70" rx="8" ry="10" fill="#0F172A"/>
+              <circle cx="109" cy="66" r="3" fill="#FFFFFF"/>
+              <path d="M78 102Q90 114 102 102" stroke="#0F172A" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+            </svg>
+          </div>
+
+          <div class="info-card" style="margin-bottom:12px;padding:10px 16px;">
+            <div style="font-family:var(--font-display);font-size:20px;color:#FFFFFF;">
+              Skor Akhir : <span id="vic-score" style="color:#FDE047;">0</span>
+            </div>
+            <div style="display:flex;justify-content:center;gap:16px;font-size:13px;color:#53F0E5;margin-top:4px;font-weight:700;">
+              <span>Patogen Dikalahkan: <b id="vic-kills" style="color:#FFF;">0</b></span>
+              <span>•</span>
+              <span>Total Waktu: <b id="vic-time" style="color:#FFF;">00:00</b></span>
+            </div>
+          </div>
+
+          <div class="info-card" style="margin-bottom:14px;text-align:left;border-color:#53F0E5;padding:10px 14px;">
+            <p style="font-size:12.5px;"><b>Rangkuman IPA (Level 5):</b> Sistem pertahanan tubuh melibatkan pertahanan nonspesifik (sel fagosit, inflamasi) dan pertahanan spesifik (antibodi, limfosit) yang saling melengkapi melindungi tubuh.</p>
+          </div>
+
+          <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+            <button class="arcade-btn btn-orange" id="btn-play-again" style="min-width:190px;">MAIN LAGI</button>
+            <button class="arcade-btn btn-blue btn-sm" id="btn-vic-menu">MENU UTAMA</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/game/main.js"></script>
+</body>
+</html>

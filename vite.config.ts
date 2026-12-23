@@ -28,6 +28,15 @@ export default defineConfig(() => {
         },
       },
     ],
+    build: {
+      // index.html = pembungkus React, game.html = game 3D
+      rolldownOptions: {
+        input: {
+          main: path.resolve(__dirname, 'index.html'),
+          game: path.resolve(__dirname, 'game.html'),
+        },
+      },
+    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
