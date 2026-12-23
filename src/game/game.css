@@ -1,0 +1,1378 @@
+/* ==========================================================================
+   DESIGN TOKENS & NEON GAME UI KIT BASE
+   ========================================================================== */
+:root {
+  --bg-deep: #060D21;
+  --bg-panel: #0B1636;
+  --neon-cyan: #27B8FF;
+  --neon-aqua: #53F0E5;
+  --neon-purple: #7C3AED;
+  --gold-top: #FDE047;
+  --gold-bot: #EA580C;
+  --green-top: #84CC16;
+  --green-bot: #16A34A;
+  --blood-red: #F05252;
+  --white: #F8FAFC;
+  --font-display: 'Fredoka', system-ui, -apple-system, sans-serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #040917;
+  color: var(--white);
+  font-family: var(--font-body);
+}
+
+#app-shell {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(39, 184, 255, 0.16) 0%, transparent 45%),
+    radial-gradient(circle at 80% 80%, rgba(124, 58, 237, 0.18) 0%, transparent 45%),
+    #040917;
+}
+
+#game-stage {
+  position: relative;
+  width: min(100%, calc(100dvh * 16 / 9));
+  height: min(100%, calc(100vw * 9 / 16));
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  border-radius: 20px;
+  border: 3px solid rgba(39, 184, 255, 0.65);
+  box-shadow: 0 0 40px rgba(39, 184, 255, 0.25), 0 24px 60px rgba(0, 0, 0, 0.9);
+  background: var(--bg-deep);
+}
+
+/* Pada HP, Tablet, atau layar portrait/non-16:9: stage memenuhi layar penuh */
+@media (max-width: 1180px), (pointer: coarse), (max-aspect-ratio: 4 / 3), (max-height: 620px) {
+  #game-stage {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    border: none;
+    box-shadow: none;
+  }
+}
+
+#canvas-wrap {
+  position: absolute;
+  inset: 0;
+  background: #040917;
+}
+
+/* Kanvas 3D mengisi seluruh stage; sudut kamera menyesuaikan rasio layar */
+#gameCanvas, #overlayCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+#overlayCanvas {
+  pointer-events: none;
+}
+
+.portrait-rotate-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: rgba(14, 30, 72, 0.9);
+  border: 1.5px solid rgba(83, 240, 229, 0.65);
+  color: #BAE6FD;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  cursor: pointer;
+  box-shadow: 0 0 14px rgba(39, 184, 255, 0.25);
+}
+
+.portrait-rotate-pill:active {
+  transform: scale(0.96);
+}
+
+#portrait-rotate-note {
+  display: none;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #FDE047;
+  text-align: center;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(253, 224, 71, 0.55);
+  border-radius: 12px;
+  padding: 5px 12px;
+  max-width: 310px;
+}
+
+#portrait-rotate-note.visible {
+  display: block;
+}
+
+/* ==========================================================================
+   SCREEN OVERLAYS & NEON CONTAINERS
+   ========================================================================== */
+.screen-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(10px, 2vw, 22px);
+  background: rgba(5, 11, 28, 0.78);
+  backdrop-filter: blur(7px);
+}
+
+.screen-overlay.active {
+  display: flex;
+}
+
+.neon-card {
+  position: relative;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(39, 184, 255, 0.16) 0%, transparent 60%),
+    linear-gradient(180deg, rgba(16, 32, 74, 0.94) 0%, rgba(8, 17, 42, 0.97) 100%);
+  border: 2.5px solid #27B8FF;
+  border-radius: 22px;
+  box-shadow:
+    0 0 22px rgba(39, 184, 255, 0.32),
+    inset 0 0 18px rgba(39, 184, 255, 0.16);
+}
+
+.ribbon-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(90deg, #6D28D9 0%, #3B82F6 100%);
+  border: 2px solid #93C5FD;
+  border-radius: 999px;
+  padding: 4px 16px;
+  font-family: var(--font-display);
+  font-size: clamp(13px, 1.35vw, 17px);
+  color: #FFFFFF;
+  text-shadow: 0 2px 2px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 4px 14px rgba(109, 40, 217, 0.5);
+}
+
+/* ==========================================================================
+   NEON ARCADE BUTTONS (SESUAI BIO BLASTER NEON GAME UI KIT)
+   ========================================================================== */
+.arcade-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(15px, 1.55vw, 20px);
+  color: #FFFFFF;
+  letter-spacing: 0.6px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  border: 2.5px solid rgba(255, 255, 255, 0.85);
+  cursor: pointer;
+  text-shadow: 0 2px 0 rgba(15, 23, 42, 0.7);
+  transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.12s ease;
+}
+
+.arcade-btn:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.02);
+  filter: brightness(1.08);
+}
+
+.arcade-btn:active:not(:disabled) {
+  transform: translateY(3px) scale(0.98);
+}
+
+.arcade-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.arcade-btn.btn-sm {
+  font-size: clamp(12.5px, 1.25vw, 15px);
+  padding: 8px 14px;
+}
+
+.btn-orange {
+  background: linear-gradient(180deg, #FDE047 0%, #F59E0B 52%, #EA580C 100%);
+  border-color: #FEF9C3;
+  box-shadow: 0 4px 0 #9A3412, 0 0 20px rgba(245, 158, 11, 0.55);
+}
+
+.btn-blue {
+  background: linear-gradient(180deg, #38BDF8 0%, #0284C7 58%, #1E40AF 100%);
+  border-color: #BAE6FD;
+  box-shadow: 0 4px 0 #1E3A8A, 0 0 16px rgba(39, 184, 255, 0.45);
+}
+
+.btn-green {
+  background: linear-gradient(180deg, #A3E635 0%, #22C55E 55%, #15803D 100%);
+  border-color: #DCFCE7;
+  box-shadow: 0 4px 0 #14532D, 0 0 18px rgba(34, 197, 94, 0.5);
+}
+
+.btn-red {
+  background: linear-gradient(180deg, #FB7185 0%, #E11D48 65%, #9F1239 100%);
+  border-color: #FECDD3;
+  box-shadow: 0 4px 0 #881337, 0 0 18px rgba(240, 82, 82, 0.45);
+}
+
+/* ==========================================================================
+   MAIN MENU (SESUAI HALAMAN AWAL BIO BLASTER KEY ART)
+   ========================================================================== */
+.currency-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(11, 22, 54, 0.92);
+  border: 2px solid #27B8FF;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-family: var(--font-display);
+  font-size: clamp(12px, 1.3vw, 16px);
+  box-shadow: 0 0 14px rgba(39, 184, 255, 0.28);
+}
+
+#screen-menu {
+  padding: 0;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(39, 184, 255, 0.14) 0%, transparent 60%),
+    #050B1C;
+}
+
+/* Landscape / Widescreen 16:9 Key Art Stage (PC, PID, Tablet Landscape, HP Landscape) */
+#menu-hero-frame {
+  position: relative;
+  width: min(100%, calc(100dvh * 16 / 9));
+  height: min(100%, calc(100vw * 9 / 16));
+  aspect-ratio: 16 / 9;
+  background: url('/assets/aistudio/Bio_Blaster__Immune_Cell_Adventure_62f08333.png') center / 100% 100% no-repeat;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+#menu-status-bar {
+  position: absolute;
+  top: 3.2%;
+  right: 9.2%;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: clamp(5px, 0.7vw, 10px);
+  background: rgba(6, 13, 33, 0.76);
+  border: 1.5px solid rgba(56, 189, 248, 0.65);
+  border-radius: 999px;
+  padding: clamp(3px, 0.45vw, 6px) clamp(8px, 0.9vw, 14px);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+
+.menu-mini-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-display);
+  font-size: clamp(11px, 1.25vw, 16px);
+  color: #FFFFFF;
+}
+
+.menu-mini-fs {
+  background: rgba(39, 184, 255, 0.22);
+  border: 1.5px solid #7DD3FC;
+  color: #FFFFFF;
+  border-radius: 999px;
+  width: clamp(28px, 2.7vw, 38px);
+  height: clamp(28px, 2.7vw, 38px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(13px, 1.3vw, 18px);
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+
+.menu-mini-fs:hover {
+  transform: scale(1.08);
+  background: rgba(39, 184, 255, 0.45);
+}
+
+.hero-hotspot {
+  position: absolute;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  outline: none;
+  transition: transform 0.14s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+
+#btn-menu-sound {
+  top: 2.6%;
+  right: 1.7%;
+  width: 6.4%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#btn-menu-sound:hover, #btn-menu-sound:focus-visible {
+  transform: scale(1.07);
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.85), inset 0 0 10px rgba(255, 255, 255, 0.35);
+}
+
+#btn-menu-sound:active {
+  transform: scale(0.95);
+}
+
+.sound-muted-badge {
+  display: none;
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.78);
+  border: 2.5px solid #F05252;
+  color: #FFFFFF;
+  font-size: clamp(16px, 2.2vw, 30px);
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 16px rgba(240, 82, 82, 0.7);
+}
+
+.sound-muted-badge.muted {
+  display: flex;
+}
+
+#btn-play {
+  left: 50%;
+  top: 59.2%;
+  transform: translateX(-50%);
+  width: 25.4%;
+  height: 12.6%;
+  border-radius: 999px;
+}
+
+#btn-play:hover, #btn-play:focus-visible {
+  transform: translateX(-50%) scale(1.045);
+  box-shadow: 0 0 30px rgba(253, 224, 71, 0.9), inset 0 0 18px rgba(255, 255, 255, 0.38);
+}
+
+#btn-play:active {
+  transform: translateX(-50%) scale(0.97);
+}
+
+.hero-nav-row {
+  position: absolute;
+  left: 27.2%;
+  width: 45.6%;
+  top: 75.2%;
+  height: 16%;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.6%;
+}
+
+.hero-circle-hotspot {
+  position: relative;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  border-radius: 18px;
+  outline: none;
+  transition: transform 0.14s ease;
+}
+
+.hero-circle-hotspot::before {
+  content: '';
+  position: absolute;
+  top: 2%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 72%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  transition: box-shadow 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+
+.hero-circle-hotspot:hover, .hero-circle-hotspot:focus-visible {
+  transform: translateY(-4px) scale(1.06);
+}
+
+.hero-circle-hotspot:hover::before, .hero-circle-hotspot:focus-visible::before {
+  border-color: rgba(186, 230, 253, 0.9);
+  background: rgba(56, 189, 248, 0.14);
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.85);
+}
+
+.hero-circle-hotspot:active {
+  transform: translateY(1px) scale(0.95);
+}
+
+/* Portrait Mode Menu (HP Portrait & Tablet Portrait) */
+#menu-portrait-shell {
+  display: none;
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background:
+    radial-gradient(circle at 50% 25%, rgba(39, 184, 255, 0.18) 0%, transparent 55%),
+    linear-gradient(180deg, #13081C 0%, #071026 52%, #050B1C 100%);
+}
+
+.portrait-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px 6px;
+  z-index: 4;
+}
+
+.portrait-art-banner {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 44dvh;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.portrait-art-banner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+
+/* Menutupi area tombol kecil bawaan PNG pada mode portrait agar diganti tombol jempol yang lega */
+.portrait-art-fade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(6, 13, 33, 0) 0%,
+    rgba(6, 13, 33, 0) 48%,
+    rgba(6, 13, 33, 0.86) 66%,
+    #060D21 88%
+  );
+  pointer-events: none;
+}
+
+.portrait-actions-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 4px 16px 22px;
+  margin-top: -42px;
+  z-index: 3;
+}
+
+.portrait-mulai-btn {
+  width: min(290px, 84%);
+  min-height: 58px;
+  font-size: 24px;
+  letter-spacing: 0.8px;
+  box-shadow: 0 5px 0 #9A3412, 0 0 28px rgba(253, 224, 71, 0.65);
+}
+
+.portrait-nav-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 14px;
+  width: 100%;
+  max-width: 390px;
+}
+
+.portrait-nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  background: transparent;
+  border: none;
+  color: #F8FAFC;
+  cursor: pointer;
+  width: 64px;
+}
+
+.portrait-nav-circle {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #60A5FA 0%, #1D4ED8 62%, #0F172A 100%);
+  border: 2.5px solid #BAE6FD;
+  box-shadow: 0 4px 0 #1E3A8A, 0 0 18px rgba(39, 184, 255, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  transition: transform 0.14s ease;
+}
+
+.portrait-nav-item:active .portrait-nav-circle {
+  transform: translateY(3px) scale(0.95);
+}
+
+.portrait-nav-item span {
+  font-family: var(--font-display);
+  font-size: 12px;
+  color: #E0F2FE;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
+}
+
+@media (max-aspect-ratio: 1 / 1) {
+  #menu-hero-frame {
+    display: none;
+  }
+  #menu-portrait-shell {
+    display: flex;
+  }
+}
+
+/* Peta Level Card (Ditampilkan di dalam Modal Pilih Level) */
+.peta-level-card {
+  padding: 10px 14px 12px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.peta-nodes-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px 2px;
+  overflow-x: auto;
+}
+
+.peta-wave-line {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 56%;
+  height: 5px;
+  background: linear-gradient(90deg, #38BDF8, #53F0E5, #A855F7, #38BDF8);
+  border-radius: 999px;
+  box-shadow: 0 0 14px rgba(83, 240, 229, 0.8);
+  z-index: 1;
+  transform: translateY(-50%);
+}
+
+.peta-node {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  min-width: 60px;
+  transition: transform 0.15s ease;
+}
+
+.peta-node:hover:not(.locked) {
+  transform: translateY(-4px) scale(1.06);
+}
+
+.peta-node.locked {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+.peta-organ-icon {
+  font-size: clamp(20px, 2.4vw, 30px);
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.6));
+  line-height: 1;
+}
+
+.peta-disc {
+  width: clamp(34px, 3.4vw, 44px);
+  height: clamp(34px, 3.4vw, 44px);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #38BDF8, #1D4ED8 85%);
+  border: 3px solid #BAE6FD;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: clamp(15px, 1.5vw, 20px);
+  color: #FFFFFF;
+  box-shadow: 0 4px 0 #1E3A8A, 0 0 16px rgba(39, 184, 255, 0.7);
+}
+
+.peta-node.current .peta-disc {
+  background: radial-gradient(circle at 35% 30%, #FDE047, #EA580C 85%);
+  border-color: #FEF9C3;
+  box-shadow: 0 4px 0 #9A3412, 0 0 20px rgba(253, 224, 71, 0.85);
+}
+
+.peta-stars {
+  font-size: clamp(11px, 1.1vw, 13px);
+  letter-spacing: 1px;
+  color: #FDE047;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+}
+
+/* ==========================================================================
+   MODALS (PILIH LEVEL, UPGRADE SENJATA, KOLEKSI IMUN, CARA MAIN)
+   ========================================================================== */
+.arcade-panel {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(39, 184, 255, 0.18) 0%, transparent 60%),
+    linear-gradient(180deg, rgba(15, 30, 70, 0.96) 0%, rgba(7, 15, 38, 0.98) 100%);
+  border: 3px solid #27B8FF;
+  border-radius: 24px;
+  padding: clamp(12px, 2.2vw, 24px);
+  width: 100%;
+  max-width: 880px;
+  max-height: 94%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  box-shadow: 0 0 36px rgba(39, 184, 255, 0.35), 0 24px 60px rgba(0, 0, 0, 0.88);
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  border-bottom: 2px solid rgba(39, 184, 255, 0.28);
+  padding-bottom: 10px;
+}
+
+.panel-title {
+  font-family: var(--font-display);
+  font-size: clamp(22px, 3vw, 34px);
+  font-style: italic;
+  background: linear-gradient(180deg, #FFFBEB 15%, #FDE047 60%, #F59E0B 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 3px 0 #1E3A8A);
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.grid-5 {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+}
+
+@media (max-width: 559px), (max-width: 740px) and (orientation: portrait) {
+  .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  .grid-5 { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* Kompak otomatis untuk HP Landscape (tinggi layar pendek 340px-540px) */
+@media (max-height: 540px) and (orientation: landscape) {
+  .screen-overlay { padding: 6px 10px; }
+  .arcade-panel { padding: 10px 14px; max-height: 96%; border-radius: 18px; }
+  .panel-header { margin-bottom: 8px; padding-bottom: 6px; }
+  .panel-title { font-size: clamp(18px, 4.6dvh, 26px); }
+  .ribbon-tag { font-size: 13px !important; padding: 3px 14px !important; }
+  .peta-level-card { padding: 6px 10px 8px; margin-bottom: 8px; gap: 4px; }
+  .peta-organ-icon { font-size: 18px; }
+  .peta-disc { width: 28px; height: 28px; font-size: 13px; }
+  .grid-5 { gap: 8px; }
+  .level-card { min-height: 118px; padding: 8px 6px 9px; border-radius: 14px; }
+  .level-card-num { font-size: 28px; }
+  .info-card { padding: 9px 11px; border-radius: 14px; }
+  .info-card h4 { font-size: 14px; margin-bottom: 5px; padding: 3px 8px; }
+  .info-card p, .info-card li { font-size: 12px; line-height: 1.36; }
+  .arcade-btn { font-size: 14px; padding: 7px 14px; }
+  .arcade-btn.btn-sm { font-size: 12px; padding: 6px 11px; }
+  #lc-stars { font-size: 28px !important; margin: 2px 0 6px !important; }
+  #screen-gameover svg, #screen-victory svg { width: 74px; height: 66px; }
+  .bio-knowledge-card { padding: 10px 12px; margin: 6px 0 8px; grid-template-columns: 90px 1fr; gap: 10px; }
+}
+
+.info-card {
+  background: rgba(10, 22, 52, 0.88);
+  border: 2px solid rgba(39, 184, 255, 0.45);
+  border-radius: 18px;
+  padding: 14px;
+  box-shadow: inset 0 0 14px rgba(39, 184, 255, 0.1);
+}
+
+.info-card h4 {
+  font-family: var(--font-display);
+  color: #FDE047;
+  font-size: 17px;
+  margin-bottom: 8px;
+  text-align: center;
+  background: rgba(30, 58, 138, 0.65);
+  padding: 5px 12px;
+  border-radius: 10px;
+}
+
+.info-card p, .info-card li {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #E2E8F0;
+}
+
+.kbd-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 30px;
+  background: linear-gradient(180deg, #F8FAFC 0%, #CBD5E1 100%);
+  border: 2px solid #475569;
+  border-bottom-width: 4px;
+  border-radius: 8px;
+  padding: 2px 9px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  color: #0F172A;
+}
+
+.level-card {
+  position: relative;
+  border: 2.5px solid rgba(56, 189, 248, 0.5);
+  border-radius: 18px;
+  padding: 12px 10px 14px;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 195px;
+  overflow: hidden;
+}
+
+.level-card:hover:not(.locked), .level-card.featured {
+  transform: translateY(-4px) scale(1.02);
+  border-color: #FDE047;
+  box-shadow: 0 0 24px rgba(253, 224, 71, 0.55), inset 0 0 14px rgba(253, 224, 71, 0.2);
+}
+
+.level-card.locked {
+  opacity: 0.55;
+  cursor: not-allowed;
+  filter: grayscale(0.45);
+}
+
+.level-card-num {
+  font-family: var(--font-display);
+  font-size: 42px;
+  font-weight: 700;
+  line-height: 1;
+  color: #FFFFFF;
+  text-shadow: 0 4px 0 rgba(15, 23, 42, 0.75);
+}
+
+/* Upgrade Senjata Stat Bars */
+.stat-segments {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+}
+
+.stat-seg {
+  height: 10px;
+  flex: 1;
+  border-radius: 4px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.stat-seg.filled {
+  background: linear-gradient(180deg, #A3E635, #16A34A);
+  border-color: #DCFCE7;
+  box-shadow: 0 0 8px rgba(132, 204, 22, 0.6);
+}
+
+/* ==========================================================================
+   IN-GAME HUD (SESUAI NEON GAME UI KIT)
+   ========================================================================== */
+#hud-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  display: none;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(6px, 1.2vw, 14px);
+}
+
+#hud-layer.active {
+  display: flex;
+}
+
+/* Layar tegak: Info Imun duduk tepat di atas joystick, supaya ujung terowongan (patogen & boss) tidak tertutup */
+#hud-layer.above-controls {
+  padding-bottom: calc(clamp(84px, min(13.5vw, 24dvh), 166px) + clamp(8px, 2.8dvh, 38px) + 14px);
+}
+
+.hud-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Avatar + HP & Energy Bars (Top Left UI Kit) */
+.hud-avatar-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(10, 22, 52, 0.88);
+  border: 2px solid #27B8FF;
+  border-radius: 999px;
+  padding: 4px 12px 4px 6px;
+  box-shadow: 0 0 18px rgba(39, 184, 255, 0.32);
+}
+
+.hud-avatar-circle {
+  position: relative;
+  width: clamp(34px, 3.6vw, 44px);
+  height: clamp(34px, 3.6vw, 44px);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #38BDF8, #1E3A8A);
+  border: 2.5px solid #BAE6FD;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.hud-lv-pill {
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0F172A;
+  border: 1.5px solid #38BDF8;
+  color: #FDE047;
+  font-family: var(--font-display);
+  font-size: 10px;
+  padding: 0 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.hud-bars-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: clamp(78px, 11vw, 150px);
+}
+
+.hp-bar-outer, .energy-bar-outer {
+  width: 100%;
+  height: 9px;
+  background: rgba(6, 13, 33, 0.95);
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.hp-bar-inner {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #4ADE80 0%, #22C55E 100%);
+  transition: width 0.15s ease, background 0.2s ease;
+}
+
+.energy-bar-inner {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #38BDF8 0%, #53F0E5 100%);
+  transition: width 0.2s ease;
+}
+
+.hud-center-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(10, 22, 52, 0.88);
+  border: 2px solid #27B8FF;
+  border-radius: 999px;
+  padding: 4px 12px;
+  box-shadow: 0 0 16px rgba(39, 184, 255, 0.25);
+}
+
+.hud-right-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.hud-circle-btn {
+  pointer-events: auto;
+  width: clamp(38px, 3.6vw, 46px);
+  height: clamp(38px, 3.6vw, 46px);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #38BDF8 0%, #1D4ED8 85%);
+  border: 2.5px solid #BAE6FD;
+  color: var(--white);
+  font-family: var(--font-display);
+  font-size: clamp(15px, 1.4vw, 18px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 3px 0 #1E3A8A, 0 0 14px rgba(39, 184, 255, 0.45);
+}
+
+.hud-circle-btn:active {
+  transform: translateY(2px) scale(0.95);
+}
+
+@media (max-width: 680px) and (orientation: portrait) {
+  .hud-top {
+    gap: 5px;
+  }
+  .hud-center-pill {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    padding: 3px 10px;
+  }
+  .hud-score-pill {
+    padding: 3px 9px !important;
+    font-size: 11.5px !important;
+  }
+  .hud-hide-xs {
+    display: none;
+  }
+}
+
+/* HP Landscape & Layar Pendek (<= 540px tinggi): HUD single-row super ringkas */
+@media (max-height: 540px) and (orientation: landscape) {
+  #hud-layer {
+    padding: 4px 8px;
+  }
+  .hud-top {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .hud-avatar-group {
+    padding: 2px 9px 2px 4px;
+    gap: 6px;
+  }
+  .hud-avatar-circle {
+    width: 30px;
+    height: 30px;
+  }
+  .hud-avatar-circle svg {
+    width: 18px;
+    height: 18px;
+  }
+  .hud-lv-pill {
+    font-size: 9px;
+    padding: 0 5px;
+    bottom: -4px;
+  }
+  .hud-bars-stack {
+    min-width: 72px;
+    gap: 3px;
+  }
+  .hp-bar-outer, .energy-bar-outer {
+    height: 7px;
+  }
+  .hud-center-pill {
+    padding: 2px 9px;
+    gap: 6px;
+  }
+  .hud-score-pill {
+    padding: 2px 9px !important;
+    font-size: 12px !important;
+  }
+  .hud-circle-btn {
+    width: 34px;
+    height: 34px;
+    font-size: 14px;
+  }
+  #boss-hud {
+    margin: 3px auto 0;
+    width: min(360px, 68%);
+    padding: 2px 12px 4px;
+  }
+  .boss-bar-outer {
+    height: 8px;
+  }
+}
+
+/* Boss Health Bar */
+#boss-hud {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  margin: 6px auto 0;
+  width: min(440px, 90%);
+  background: rgba(24, 12, 28, 0.9);
+  border: 2.5px solid #F05252;
+  border-radius: 999px;
+  padding: 4px 16px 6px;
+  box-shadow: 0 0 24px rgba(240, 82, 82, 0.55);
+}
+
+#boss-hud.active {
+  display: flex;
+}
+
+.boss-bar-outer {
+  width: 100%;
+  height: 11px;
+  background: #1E1B2E;
+  border: 2px solid #F8FAFC;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 2px;
+}
+
+.boss-bar-inner {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #EF4444 0%, #DC2626 60%, #F97316 100%);
+  transition: width 0.1s linear;
+}
+
+/* ==========================================================================
+   LIVE IMMUNE INFO CARD (INFO SISTEM KEKEBALAN TUBUH SAAT GAME BERJALAN)
+   ========================================================================== */
+.hud-bottom-dock {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  pointer-events: none;
+}
+
+#live-immune-info {
+  margin: 0 auto;
+  max-width: min(560px, 94%);
+  background:
+    radial-gradient(circle at 12% 50%, rgba(39, 184, 255, 0.2) 0%, transparent 50%),
+    rgba(9, 20, 48, 0.92);
+  border: 2px solid #27B8FF;
+  border-radius: 16px;
+  padding: 6px 13px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 0 20px rgba(39, 184, 255, 0.35), 0 8px 20px rgba(0, 0, 0, 0.6);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+/* Pada Landscape HP, Tablet, & PID dengan kontrol sentuh: Info Imun duduk manis di tengah bawah di antara joystick & tombol tembak */
+#hud-layer.touch-landscape #live-immune-info {
+  max-width: clamp(240px, calc(100% - 310px), 560px);
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  #live-immune-info {
+    padding: 4px 10px;
+    gap: 7px;
+    border-radius: 12px;
+  }
+  #hud-layer.touch-landscape #live-immune-info {
+    max-width: clamp(220px, calc(100% - 265px), 470px);
+  }
+  .info-badge-pill {
+    font-size: 9.5px;
+    padding: 1px 7px;
+  }
+  #trivia-text {
+    font-size: 10.5px !important;
+    line-height: 1.25 !important;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
+#live-immune-info.flash {
+  border-color: #FDE047;
+  box-shadow: 0 0 24px rgba(253, 224, 71, 0.55);
+  transform: translateY(-2px);
+}
+
+.info-badge-pill {
+  display: inline-block;
+  background: linear-gradient(90deg, #6D28D9, #2563EB);
+  color: #FEF08A;
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  margin-bottom: 2px;
+  border: 1px solid #93C5FD;
+}
+
+/* ==========================================================================
+   TOUCH / VIRTUAL CONTROLS (HP, TABLET & PID / PAPAN INTERAKTIF DIGITAL)
+   ========================================================================== */
+#touch-controls {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  display: none;
+}
+
+#touch-controls.active {
+  display: block;
+}
+
+#joystick-zone {
+  position: absolute;
+  left: clamp(8px, 2.2vw, 38px);
+  bottom: clamp(8px, 2.8dvh, 38px);
+  width: clamp(84px, min(13.5vw, 24dvh), 166px);
+  height: clamp(84px, min(13.5vw, 24dvh), 166px);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(16, 38, 84, 0.78) 0%, rgba(6, 13, 33, 0.9) 100%);
+  border: 2.5px solid #27B8FF;
+  box-shadow: 0 0 22px rgba(39, 184, 255, 0.35), inset 0 0 18px rgba(39, 184, 255, 0.2);
+  pointer-events: auto;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.joy-arrow {
+  position: absolute;
+  color: rgba(186, 230, 253, 0.7);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+#joystick-knob {
+  width: 44%;
+  height: 44%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #7DD3FC, #0284C7 85%);
+  border: 2.5px solid #E0F2FE;
+  box-shadow: 0 0 18px rgba(39, 184, 255, 0.85);
+  transform: translate(0px, 0px);
+  pointer-events: none;
+}
+
+.right-touch-cluster {
+  position: absolute;
+  right: clamp(8px, 2.4vw, 38px);
+  bottom: clamp(8px, 2.8dvh, 38px);
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(8px, 1.4vw, 18px);
+  pointer-events: none;
+}
+
+#autofire-btn {
+  pointer-events: auto;
+  touch-action: none;
+  width: clamp(50px, min(7.2vw, 15.5dvh), 88px);
+  height: clamp(50px, min(7.2vw, 15.5dvh), 88px);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #38BDF8 0%, #1E3A8A 90%);
+  border: 2.5px solid #BAE6FD;
+  box-shadow: 0 4px 0 #0F172A, 0 0 18px rgba(39, 184, 255, 0.45);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #FFFFFF;
+  font-family: var(--font-display);
+  font-size: clamp(9.5px, 1.05vw, 13px);
+  line-height: 1.1;
+  cursor: pointer;
+}
+
+#autofire-btn.on {
+  background: radial-gradient(circle at 35% 30%, #A3E635 0%, #15803D 85%);
+  border-color: #DCFCE7;
+  box-shadow: 0 4px 0 #14532D, 0 0 22px rgba(74, 222, 128, 0.75);
+}
+
+#shoot-btn {
+  width: clamp(68px, min(10vw, 20.5dvh), 124px);
+  height: clamp(68px, min(10vw, 20.5dvh), 124px);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #FDE047 0%, #F97316 55%, #DC2626 100%);
+  border: 3.5px solid #FEF08A;
+  box-shadow: 0 5px 0 #991B1B, 0 0 26px rgba(249, 115, 22, 0.65);
+  pointer-events: auto;
+  touch-action: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--white);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(10.5px, 1.2vw, 16px);
+  text-shadow: 0 2px 2px rgba(0,0,0,0.65);
+  cursor: pointer;
+}
+
+#shoot-btn.pressed {
+  transform: translateY(4px) scale(0.95);
+  filter: brightness(1.15);
+}
+
+/* ==========================================================================
+   BIO KNOWLEDGE BOX
+   ========================================================================== */
+.bio-knowledge-card {
+  background: #F8FAFC;
+  color: #0F172A;
+  border: 3.5px solid #27B8FF;
+  border-radius: 22px;
+  padding: 16px;
+  margin: 10px 0 14px;
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 14px;
+  align-items: center;
+  text-align: left;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+
+@media (max-width: 559px), (max-width: 600px) and (orientation: portrait) {
+  .bio-knowledge-card {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+}
+
+/* ==========================================================================
+   KUIS SINGKAT
+   ========================================================================== */
+#quiz-question {
+  font-family: var(--font-display);
+  font-size: clamp(16px, 2vw, 21px);
+  line-height: 1.35;
+  margin-bottom: 12px;
+}
+
+#quiz-options {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.quiz-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 9px 12px;
+  text-align: left;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--white);
+  background: rgba(15, 28, 68, 0.95);
+  border: 2px solid #38BDF8;
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.quiz-option b {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  background: #1D4ED8;
+}
+
+.quiz-option:hover:not(:disabled), .quiz-option:focus-visible {
+  border-color: #FDE047;
+  outline: none;
+}
+
+.quiz-option:disabled { cursor: default; opacity: 0.55; }
+.quiz-option.correct { opacity: 1; background: #14532D; border-color: #4ADE80; }
+.quiz-option.correct b { background: #16A34A; }
+.quiz-option.wrong { opacity: 1; background: #7F1D1D; border-color: #FB7185; }
+.quiz-option.wrong b { background: #E11D48; }
+
+#quiz-feedback {
+  min-height: 44px;
+  margin: 10px 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #E0F2FE;
+}
+
+@media (max-width: 559px) {
+  #quiz-options { grid-template-columns: 1fr; }
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  #quiz-question { font-size: 15px; margin-bottom: 7px; }
+  #quiz-options { gap: 6px; }
+  .quiz-option { min-height: 40px; padding: 5px 10px; font-size: 12.5px; }
+  #quiz-feedback { min-height: 34px; margin: 6px 0; font-size: 12px; }
+}
