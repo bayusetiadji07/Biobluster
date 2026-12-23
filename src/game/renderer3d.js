@@ -10,6 +10,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { HEROES } from './progression.js';
 import {
   antibodyGeometry, createBossModel, createEnemyModel, createHero, createMacrophage, createPowerup, createRocket
 } from './models.js';
@@ -164,9 +165,21 @@ export function createRenderer3D(canvas, overlay, { projectilePool, particlePool
   scene.add(aim);
 
   /* ---------- Karakter: objek logika -> model, didaur ulang per jenis ---------- */
-  const hero = createHero();
-  hero.root.rotation.order = 'YXZ';
-  scene.add(hero.root);
+  let hero = null, heroKey = '', heroSize = 1;
+  function setHero(data, gear) {
+    const key = `${data.id}-${gear.armor}-${gear.dmg}`;
+    if (key === heroKey) return;
+    if (hero) {
+      scene.remove(hero.root);
+      hero.root.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+    }
+    heroKey = key;
+    heroSize = data.look.size || 1;
+    hero = createHero(data.look, gear);
+    hero.root.rotation.order = 'YXZ';
+    scene.add(hero.root);
+  }
+  setHero(HEROES[0], { armor: 1, dmg: 1 });
 
   const views = new Map();
   const spare = new Map();
@@ -346,7 +359,7 @@ export function createRenderer3D(canvas, overlay, { projectilePool, particlePool
     const x = wx(player.x), z = wz(player.y);
     const bob = Math.sin(player.animPhase * 0.6) * 0.035;
     h.position.set(x, bob, z);
-    const r = 0.31;
+    const r = 0.31 * heroSize;
     const squash = Math.sin(player.animPhase) * 0.025;
     h.scale.set(r * (1 + squash), r * (1 - squash), r);
     const vx = player.vx / player.speed, vy = player.vy / player.speed;
@@ -493,7 +506,7 @@ export function createRenderer3D(canvas, overlay, { projectilePool, particlePool
   }
 
   return {
-    render, resize, setQuality, dragDelta, project,
+    render, resize, setQuality, setHero, dragDelta, project,
     setCameraMode(m) { mode = m; },
     startLevel() { intro = reducedMotion ? 0 : 1.5; snap = true; },
     get stats() { return { level, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }; }

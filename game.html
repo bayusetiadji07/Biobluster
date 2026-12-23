@@ -26,13 +26,7 @@
             <!-- Kiri: Avatar WBC-01 + Lv + HP Bar & Energy/Wave Progress -->
             <div class="hud-avatar-group">
               <div class="hud-avatar-circle">
-                <svg width="24" height="24" viewBox="0 0 60 60" fill="none">
-                  <circle cx="30" cy="30" r="22" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="4"/>
-                  <rect x="16" y="19" width="28" height="11" rx="5.5" fill="#0EA5E9" stroke="#1E3A8A" stroke-width="2.5"/>
-                  <circle cx="24" cy="24.5" r="2.2" fill="#FFFFFF"/>
-                  <circle cx="36" cy="24.5" r="2.2" fill="#FFFFFF"/>
-                  <path d="M25 38Q30 42 35 38" stroke="#0F172A" stroke-width="3" stroke-linecap="round" fill="none"/>
-                </svg>
+                <div id="hud-face" style="display:flex;"></div>
                 <span class="hud-lv-pill" id="hud-level-badge">Lv.1</span>
               </div>
               <div class="hud-bars-stack">
@@ -73,6 +67,8 @@
               <button class="hud-circle-btn" id="hud-pause-btn" title="Pause (P / ESC)" aria-label="Pause">⏸</button>
             </div>
           </div>
+
+          <div id="hud-mission"></div>
 
           <!-- Boss Health Bar -->
           <div id="boss-hud">
@@ -136,6 +132,7 @@
           <div id="menu-status-bar">
             <span class="menu-mini-stat" title="Bio-Coin">🪙 <b id="menu-coins" style="color:#FDE047;">0</b></span>
             <span class="menu-mini-stat" title="DNA Gem">💎 <b id="menu-gems" style="color:#C084FC;">0</b></span>
+            <button id="btn-hero" class="menu-hero-btn" title="Pilih Tokoh">🧬 Tokoh</button>
             <button class="menu-mini-fs" id="btn-menu-fullscreen" title="Layar Penuh (Fullscreen)" aria-label="Layar Penuh">⛶</button>
           </div>
 
@@ -148,7 +145,7 @@
           <div class="hero-nav-row">
             <button class="hero-circle-hotspot" id="btn-how-to-play" title="Panduan & Materi Imun" aria-label="Panduan"></button>
             <button class="hero-circle-hotspot" id="btn-level-select" title="Pilih Level" aria-label="Level"></button>
-            <button class="hero-circle-hotspot" id="btn-upgrade" title="Upgrade Senjata" aria-label="Upgrade"></button>
+            <button class="hero-circle-hotspot" id="btn-upgrade" title="Upgrade Senjata & Armor" aria-label="Upgrade"></button>
             <button class="hero-circle-hotspot" id="btn-achievements" title="Pencapaian & Statistik" aria-label="Pencapaian"></button>
             <button class="hero-circle-hotspot" id="btn-settings" title="Pengaturan" aria-label="Pengaturan"></button>
           </div>
@@ -191,6 +188,10 @@
                 <div class="portrait-nav-circle">🎮</div>
                 <span>Level</span>
               </button>
+              <button class="portrait-nav-item" id="btn-hero-portrait">
+                <div class="portrait-nav-circle">🧬</div>
+                <span>Tokoh</span>
+              </button>
               <button class="portrait-nav-item" id="btn-upgrade-portrait">
                 <div class="portrait-nav-circle">⬆️</div>
                 <span>Upgrade</span>
@@ -217,6 +218,11 @@
             <h2 class="panel-title">🎮 PILIH LEVEL</h2>
             <button class="arcade-btn btn-red btn-sm" data-close-modal>✕ TUTUP</button>
           </div>
+          <div class="difficulty-box">
+            <span class="ribbon-tag" style="font-size:13px;">⚔️ Tingkat Kesulitan</span>
+            <div class="seg-row" id="difficulty-options"></div>
+            <span id="difficulty-desc"></span>
+          </div>
           <div class="neon-card peta-level-card">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
               <span class="ribbon-tag" style="font-size:13px;">🗺️ Peta Pertahanan Tubuh</span>
@@ -234,67 +240,26 @@
            3. UPGRADE SENJATA MODAL (SESUAI NEON GAME UI KIT)
            ====================================================================== -->
       <div id="screen-upgrade" class="screen-overlay">
-        <div class="arcade-panel" style="max-width:700px;">
-          <div class="panel-header">
-            <h2 class="panel-title">⬆ UPGRADE SENJATA</h2>
-            <div style="display:flex;align-items:center;gap:10px;">
+        <div class="arcade-panel">
+          <div class="panel-header" style="flex-wrap:wrap;">
+            <h2 class="panel-title">🧬 TOKOH & PERLENGKAPAN</h2>
+            <div style="display:flex;align-items:center;gap:8px;">
               <div class="currency-pill"><span>🪙</span> <span id="upg-coins-display" style="color:#FDE047;">0</span></div>
-              <button class="arcade-btn btn-red btn-sm" data-close-modal>✕</button>
+              <div class="currency-pill"><span>💎</span> <span id="upg-gems-display" style="color:#C084FC;">0</span></div>
+              <button class="arcade-btn btn-red btn-sm" data-close-modal aria-label="Tutup">✕</button>
             </div>
           </div>
-
-          <div class="grid-2" style="align-items:center;">
-            <div class="info-card" style="text-align:center;">
-              <h4 id="upg-weapon-title">Bio-Blaster Lv.1</h4>
-              <div style="display:flex;align-items:center;justify-content:center;gap:14px;margin:14px 0;">
-                <div style="padding:12px;border-radius:16px;background:rgba(39,184,255,0.12);border:2px solid #38BDF8;">
-                  <svg width="68" height="56" viewBox="0 0 80 60" fill="none">
-                    <rect x="12" y="18" width="44" height="20" rx="8" fill="#E0F2FE" stroke="#1E3A8A" stroke-width="3.5"/>
-                    <rect x="44" y="21" width="22" height="12" rx="4" fill="#38BDF8" stroke="#1E3A8A" stroke-width="3"/>
-                    <rect x="18" y="36" width="14" height="16" rx="4" fill="#93C5FD" stroke="#1E3A8A" stroke-width="3"/>
-                    <circle cx="68" cy="27" r="5" fill="#FDE047"/>
-                  </svg>
-                  <div style="font-family:var(--font-display);font-size:12px;color:#BAE6FD;" id="upg-curr-lv">Lv.1</div>
-                </div>
-                <span style="font-size:24px;color:#FDE047;font-weight:900;">»</span>
-                <div style="padding:12px;border-radius:16px;background:rgba(253,224,71,0.12);border:2px solid #FDE047;">
-                  <svg width="68" height="56" viewBox="0 0 80 60" fill="none">
-                    <rect x="10" y="16" width="48" height="22" rx="9" fill="#38BDF8" stroke="#1E3A8A" stroke-width="3.5"/>
-                    <rect x="46" y="19" width="24" height="14" rx="5" fill="#FDE047" stroke="#9A3412" stroke-width="3"/>
-                    <rect x="16" y="36" width="16" height="17" rx="4" fill="#0284C7" stroke="#1E3A8A" stroke-width="3"/>
-                    <circle cx="72" cy="26" r="6" fill="#FB7185"/>
-                  </svg>
-                  <div style="font-family:var(--font-display);font-size:12px;color:#FDE047;" id="upg-next-lv">Lv.2</div>
-                </div>
-              </div>
-              <p style="font-size:12px;color:#BAE6FD;">Tingkatkan kekuatan tembakan, kecepatan menembak, dan ketahanan WBC-01 menggunakan Bio-Coin!</p>
+          <div class="seg-row" style="margin-bottom:12px;">
+            <button class="seg-btn" data-gear-tab="HERO">🧬 Tokoh</button>
+            <button class="seg-btn" data-gear-tab="GEAR">⬆ Senjata & Armor</button>
+          </div>
+          <div id="hero-grid" class="grid-3"></div>
+          <div id="upgrade-list">
+            <div class="grid-2" style="align-items:start;">
+              <div class="upg-col"><h4>🔫 Senjata</h4><div id="upg-senjata"></div></div>
+              <div class="upg-col"><h4>🦺 Armor</h4><div id="upg-armor"></div></div>
             </div>
-
-            <div style="display:flex;flex-direction:column;gap:10px;">
-              <div class="info-card" style="padding:11px 14px;">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                  <span style="font-family:var(--font-display);color:#BAE6FD;font-size:14px;">⚡ Damage</span>
-                  <button class="arcade-btn btn-green btn-sm" id="btn-upg-dmg">🪙 150</button>
-                </div>
-                <div class="stat-segments" id="seg-dmg"></div>
-              </div>
-
-              <div class="info-card" style="padding:11px 14px;">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                  <span style="font-family:var(--font-display);color:#BAE6FD;font-size:14px;">🔥 Fire Rate</span>
-                  <button class="arcade-btn btn-green btn-sm" id="btn-upg-rate">🪙 150</button>
-                </div>
-                <div class="stat-segments" id="seg-rate"></div>
-              </div>
-
-              <div class="info-card" style="padding:11px 14px;">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                  <span style="font-family:var(--font-display);color:#BAE6FD;font-size:14px;">🛡️ Ketahanan HP</span>
-                  <button class="arcade-btn btn-green btn-sm" id="btn-upg-hp">🪙 150</button>
-                </div>
-                <div class="stat-segments" id="seg-hp"></div>
-              </div>
-            </div>
+            <p style="font-size:12.5px;color:#BAE6FD;text-align:center;margin-top:10px;">Peningkatan berlaku untuk semua tokoh. Pelat armor dan meriam ikut berubah pada model 3D.</p>
           </div>
         </div>
       </div>
@@ -433,7 +398,7 @@
             </div>
             <div class="info-card">
               <div style="font-size:24px;">⭐</div>
-              <div style="font-family:var(--font-display);font-size:22px;color:#53F0E5;" id="ach-stars">0 / 15</div>
+              <div style="font-family:var(--font-display);font-size:22px;color:#53F0E5;" id="ach-stars">0 / 30</div>
               <div style="font-size:12px;color:#94A3B8;">Total Bintang Level</div>
             </div>
             <div class="info-card">
@@ -471,7 +436,8 @@
       <div id="screen-pause" class="screen-overlay">
         <div class="arcade-panel" style="max-width:420px;text-align:center;">
           <h2 class="panel-title" style="margin-bottom:8px;">⏸️ GAME PAUSED</h2>
-          <p style="font-size:14px;color:#CBD5E1;margin-bottom:18px;">Pertahanan imun sedang dijeda sementara.</p>
+          <p id="pause-info" style="font-size:14px;color:#CBD5E1;margin-bottom:10px;"></p>
+          <ul class="mission-list" id="pause-missions"></ul>
           <div style="display:flex;flex-direction:column;gap:11px;">
             <button class="arcade-btn btn-orange" id="btn-resume">▶ LANJUTKAN</button>
             <button class="arcade-btn btn-blue" id="btn-restart-level">🔄 ULANGI LEVEL</button>
@@ -511,6 +477,8 @@
               </div>
             </div>
           </div>
+
+          <ul class="mission-list" id="lc-missions"></ul>
 
           <button class="arcade-btn btn-orange" id="btn-open-bioknowledge" style="width:100%;">
             📖 BIO KNOWLEDGE &raquo;
@@ -558,6 +526,7 @@
           <h2 style="font-family:var(--font-display);font-style:italic;font-size:clamp(34px,4.5vw,48px);color:#F05252;text-shadow:0 4px 0 #450A0A;">
             GAME OVER
           </h2>
+          <p id="go-reason" style="font-size:14px;color:#FECDD3;font-weight:600;"></p>
 
           <div style="margin:6px auto 10px;display:flex;justify-content:center;">
             <svg width="120" height="105" viewBox="0 0 160 140" fill="none">
@@ -623,7 +592,7 @@
           </div>
 
           <div class="info-card" style="margin-bottom:14px;text-align:left;border-color:#53F0E5;padding:10px 14px;">
-            <p style="font-size:12.5px;"><b>Rangkuman IPA (Level 5):</b> Sistem pertahanan tubuh melibatkan pertahanan nonspesifik (sel fagosit, inflamasi) dan pertahanan spesifik (antibodi, limfosit) yang saling melengkapi melindungi tubuh.</p>
+            <p style="font-size:12.5px;"><b>Rangkuman IPA:</b> Sistem pertahanan tubuh melibatkan pertahanan nonspesifik (sel fagosit, inflamasi) dan pertahanan spesifik (antibodi, limfosit) yang saling melengkapi melindungi tubuh.</p>
           </div>
 
           <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">

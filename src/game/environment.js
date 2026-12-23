@@ -20,7 +20,12 @@ export const ZONES = [
   { deep: '#7A2B58', high: '#DB7598', fog: '#35133F', sky: '#FFD3E6', ground: '#4C1D95', kind: 'AIRWAY' },
   { deep: '#7C2D12', high: '#DB7549', fog: '#2E1420', sky: '#FFE0B8', ground: '#0F5C57', kind: 'GUT' },
   { deep: '#8A3F34', high: '#E29D78', fog: '#3A1E3C', sky: '#FFE9CF', ground: '#4338CA', kind: 'SKIN' },
-  { deep: '#3B1466', high: '#B55CE0', fog: '#1C0A38', sky: '#D9C2FF', ground: '#9F1239', kind: 'LYMPH' }
+  { deep: '#3B1466', high: '#B55CE0', fog: '#1C0A38', sky: '#D9C2FF', ground: '#9F1239', kind: 'LYMPH' },
+  { deep: '#1F5B4A', high: '#7FD6A8', fog: '#0B2A2A', sky: '#D6FFE9', ground: '#1D4ED8', kind: 'LYMPH' },
+  { deep: '#8E1B12', high: '#FF7A45', fog: '#4A0F0A', sky: '#FFD9A8', ground: '#7F1D1D', kind: 'SKIN' },
+  { deep: '#8A6A3C', high: '#F0D9A8', fog: '#3B2A1A', sky: '#FFF6DC', ground: '#7F1D1D', kind: 'MARROW' },
+  { deep: '#123C7A', high: '#58A6F0', fog: '#0A1E42', sky: '#CFE8FF', ground: '#0F766E', kind: 'BLOOD' },
+  { deep: '#2A0A2E', high: '#8E2C6E', fog: '#12061C', sky: '#FFB8D9', ground: '#1E3A8A', kind: 'AIRWAY' }
 ];
 
 let seed = 1;
@@ -179,6 +184,9 @@ export function createEnvironment(scene) {
     const sphere = new THREE.SphereGeometry(1, 16, 12);
     if (zone.kind === 'BLOOD') {
       addFloaters(redCellGeometry(), std({ color: '#E3262E', side: THREE.DoubleSide }), n(95), { size: 0.36 });
+    } else if (zone.kind === 'MARROW') {
+      addFloaters(redCellGeometry(), std({ color: '#E3262E', side: THREE.DoubleSide }), n(40), { size: 0.3 });
+      addFloaters(new THREE.IcosahedronGeometry(1, 3), std({}), n(34), { size: 0.24, colors: ['#FFFFFF', '#DDE5FF', '#C9B6FF'] });
     } else if (zone.kind === 'AIRWAY') {
       addRooted(new THREE.ConeGeometry(1, 1, 6).translate(0, 0.5, 0), std({ color: '#FFB9CC' }), n(1100), { height: 0.36, thick: 0.03, sway: 0.55, relief });
       addFloaters(sphere, std({ color: '#C9F2D8', emissive: '#4FBF8A', emissiveIntensity: 0.35, transparent: true, opacity: 0.45, roughness: 0.05, depthWrite: false }), n(34), { size: 0.24 });

@@ -254,29 +254,34 @@ export function createEnemyModel(type) {
 }
 
 export function createBossModel(type) {
-  if (type === 'BACTERIAL_GIANT') {
-    const spinParts = [lumpySphere('#6FB81C', 0.1, 6)];
+  if (type === 'BACTERIAL_GIANT' || type === 'TOXIC_BACTERIA') {
+    const [main, rod, knob, tail] = type === 'TOXIC_BACTERIA' ? ['#D97706', '#FACC15', '#FEF08A', '#FB923C'] : ['#6FB81C', '#9BDB3A', '#C6F26B', '#A3E635'];
+    const spinParts = [lumpySphere(main, 0.1, 6)];
     fibonacciDirs(40).forEach((d, i) => {
       if (d.z > 0.62) return;
       const s = 0.1 + (i % 3) * 0.035;
-      spinParts.push(part(new THREE.CapsuleGeometry(0.07, 0.2, 4, 8), '#9BDB3A', { p: d.clone().multiplyScalar(1.06).toArray(), dir: d }));
-      spinParts.push(part(ball(10), '#C6F26B', { p: d.clone().multiplyScalar(1.22).toArray(), s }));
+      spinParts.push(part(new THREE.CapsuleGeometry(0.07, 0.2, 4, 8), rod, { p: d.clone().multiplyScalar(1.06).toArray(), dir: d }));
+      spinParts.push(part(ball(10), knob, { p: d.clone().multiplyScalar(1.22).toArray(), s }));
     });
     const a = actor({ spin: merge(spinParts), still: angryFace({ eye: '#FEF08A', size: 0.27, teeth: 4 }) });
-    const wave = addTentacles(a, merge([flagellum('#A3E635', 1.7, 2, 0.15, 0.055)]), 5, 0.4, -0.75);
+    const wave = addTentacles(a, merge([flagellum(tail, 1.7, 2, 0.15, 0.055)]), 5, 0.4, -0.75);
     a.animate = (t) => { a.spinMesh.rotation.z = t * 0.35; wave(t, 2.6); };
     return a;
   }
-  if (type === 'PARASITE_KING') {
-    const a = actor({ still: merge([lumpySphere('#7E2BD0', 0.08, 5), angryFace({ eye: '#FDE047', size: 0.27, teeth: 4 }), ...crown(0.98)]) });
-    const wave = addTentacles(a, tentacle('#A855F7', 1.7, 0.24, 0.7), 9, 0.74, -0.1);
+  if (type === 'PARASITE_KING' || type === 'PARASITE_QUEEN') {
+    const [main, arm] = type === 'PARASITE_QUEEN' ? ['#BE185D', '#F472B6'] : ['#7E2BD0', '#A855F7'];
+    const a = actor({ still: merge([lumpySphere(main, 0.08, 5), angryFace({ eye: '#FDE047', size: 0.27, teeth: 4 }), ...crown(0.98)]) });
+    const wave = addTentacles(a, tentacle(arm, 1.7, 0.24, 0.7), 9, 0.74, -0.1);
     a.animate = (t) => wave(t, 2.6);
     return a;
   }
   const conf = {
     MUTANT_VIRUS_BOSS: { main: '#DC1F45', knob: '#FFC24D', count: 34, eye: '#FEF08A' },
     VIRUS_COMMANDER: { main: '#C62828', knob: '#AEBBCB', count: 32, eye: '#FDE047' },
-    VIRUS_OVERLORD: { main: '#A1123F', knob: '#FFC24D', count: 46, eye: '#6FF5EA' }
+    VIRUS_OVERLORD: { main: '#A1123F', knob: '#FFC24D', count: 46, eye: '#6FF5EA' },
+    STEALTH_VIRUS: { main: '#334155', knob: '#4ADE80', count: 30, eye: '#86EFAC' },
+    VARIANT_VIRUS: { main: '#1D4ED8', knob: '#F0ABFC', count: 40, eye: '#FEF08A' },
+    PANDEMIC_OVERLORD: { main: '#3B0764', knob: '#FB3B5E', count: 52, eye: '#FB7185' }
   }[type] || { main: '#DC1F45', knob: '#FFC24D', count: 34, eye: '#FEF08A' };
   const still = [angryFace({ eye: conf.eye, size: 0.28, teeth: 4 })];
   if (type === 'VIRUS_COMMANDER') {
@@ -284,12 +289,13 @@ export function createBossModel(type) {
     still.push(part(new THREE.TorusGeometry(0.99, 0.07, 10, 36), '#4B5768', { p: [0, 0.47, 0], r: [Math.PI / 2, 0, 0] }));
     still.push(part(new RoundedBoxGeometry(0.16, 0.2, 1.9, 2, 0.05), '#F43F5E', { p: [0, 1.12, 0] }));
   }
-  if (type === 'VIRUS_OVERLORD') still.push(...crown(1.02, 1.15));
+  const crowned = type === 'VIRUS_OVERLORD' || type === 'PANDEMIC_OVERLORD';
+  if (crowned) still.push(...crown(1.02, 1.15));
   const a = actor({
     spin: merge([lumpySphere(conf.main, 0.08, 6), ...spikes({ count: conf.count, len: 0.32, thick: 0.08, knob: 0.15, color: conf.main, knobColor: conf.knob, faceGap: 0.62 })]),
     still: merge(still)
   });
-  if (type === 'VIRUS_COMMANDER' || type === 'VIRUS_OVERLORD') {
+  if (type === 'VIRUS_COMMANDER' || crowned) {
     // Paku tidak boleh menembus helm/mahkota: goyang pelan, bukan berputar penuh
     a.animate = (t) => { a.spinMesh.rotation.z = Math.sin(t * 0.8) * 0.25; };
   } else a.animate = (t) => { a.spinMesh.rotation.z = t * 0.4; };
@@ -298,16 +304,55 @@ export function createBossModel(type) {
 
 /* ---------- WBC-01 ---------- */
 
-export function createHero() {
-  const parts = [part(ball(36), '#F4F8FF', { s: 0.92 })];
+/** Bagian khas tiap tokoh (aksesori), semuanya digabung ke satu mesh badan. */
+function heroExtras(look) {
+  const out = [];
+  if (look.extra === 'FIN') {
+    out.push(part(new THREE.TorusGeometry(0.98, 0.09, 8, 36), look.suit, { p: [0, 0.5, 0], r: [Math.PI / 2 - 0.25, 0, 0], s: [0.93, 0.93, 1] }));
+    [-1, 1].forEach((s) => out.push(part(new THREE.ConeGeometry(0.2, 0.95, 4), look.visor, { p: [s * 1.02, 0.42, -0.62], r: [-1.9, 0, s * -0.35] })));
+  } else if (look.extra === 'PSEUDOPOD') {
+    [[-1.15, 0.55, -0.1], [1.15, 0.55, -0.1], [-1.1, -0.6, 0.1], [1.1, -0.6, 0.1], [0, 1.2, -0.2]].forEach((p) => {
+      out.push(part(ball(14), look.low, { p, s: 0.36 }));
+      out.push(part(ball(12), look.alt, { p: p.map((v) => v * 1.24), s: 0.23 }));
+    });
+  } else if (look.extra === 'ANTIBODY') {
+    const rod = (p, r, len) => part(new THREE.CapsuleGeometry(0.1, len, 6, 12), '#FFC22E', { p, r: [0, 0, r] });
+    out.push(rod([0, 1.28, 0], 0, 0.5), rod([-0.24, 1.72, 0], 0.7, 0.46), rod([0.24, 1.72, 0], -0.7, 0.46));
+  } else if (look.extra === 'GRANULE') {
+    fibonacciDirs(46).forEach((d) => { if (d.z < 0.35 || d.y > 0.6) out.push(part(ball(8), '#F43F5E', { p: d.clone().multiplyScalar(1.08).toArray(), s: 0.105 })); });
+  } else if (look.extra === 'MOHAWK') {
+    for (let i = 0; i < 6; i++) {
+      const a = 0.45 - i * 0.36;
+      out.push(part(new THREE.ConeGeometry(0.17, 0.62, 5), i % 2 ? '#F0ABFC' : look.visor, { p: [0, Math.cos(a) * 1.25, Math.sin(a) * 1.25], dir: new THREE.Vector3(0, Math.cos(a), Math.sin(a)) }));
+    }
+  }
+  return out;
+}
+
+/** Pelat bahu & punggung: muncul mulai Lv.2, menjadi emas pada Lv.4. */
+function armorPlates(lv) {
+  if (lv < 2) return [];
+  const c = lv >= 4 ? '#F5B82E' : '#94A3B8', trim = lv >= 4 ? '#FFF3C4' : '#E2E8F0';
+  const out = [];
+  [-1, 1].forEach((s) => {
+    out.push(part(new THREE.SphereGeometry(0.42, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), c, { p: [s * 0.88, 0.62, -0.05], r: [0, 0, -s * 0.75] }));
+    out.push(part(ball(10), trim, { p: [s * 1.17, 0.92, -0.05], s: 0.1 }));
+  });
+  if (lv >= 3) out.push(part(new RoundedBoxGeometry(1.15, 0.4, 0.2, 3, 0.08), c, { p: [0, -0.62, 0.86], r: [0.5, 0, 0] }));
+  if (lv >= 5) out.push(part(new THREE.TorusGeometry(1.0, 0.08, 8, 36), trim, { p: [0, -0.28, 0], r: [Math.PI / 2, 0, 0] }));
+  return out;
+}
+
+export function createHero(look, { armor = 1, dmg = 1 } = {}) {
+  const parts = [part(ball(36), look.base, { s: 0.92 }), ...heroExtras(look), ...armorPlates(armor)];
   fibonacciDirs(120).forEach((d, i) => {
     if (d.z > 0.42 && d.y < 0.55 && Math.abs(d.x) < 0.85) return; // area wajah
     const s = 0.2 + ((i * 7) % 5) * 0.018;
-    const tint = d.y < -0.25 ? '#C9D3FA' : i % 4 === 0 ? '#DDE5FF' : '#FFFFFF';
+    const tint = d.y < -0.25 ? look.low : i % 4 === 0 ? look.alt : look.base;
     parts.push(part(ball(10), tint, { p: d.clone().multiplyScalar(0.9).toArray(), s }));
   });
   // Kacamata pelindung
-  parts.push(part(new RoundedBoxGeometry(1.5, 0.68, 0.34, 4, 0.16), '#1D9BF0', { p: [0, 0.16, 0.76] }));
+  parts.push(part(new RoundedBoxGeometry(1.5, 0.68, 0.34, 4, 0.16), look.visor, { p: [0, 0.16, 0.76] }));
   parts.push(part(new RoundedBoxGeometry(1.32, 0.5, 0.34, 4, 0.14), '#BFE6FF', { p: [0, 0.16, 0.8] }));
   [-1, 1].forEach((s) => {
     parts.push(part(ball(14), '#FFFFFF', { p: [s * 0.3, 0.15, 0.95], s: [0.22, 0.21, 0.08] }));
@@ -318,10 +363,10 @@ export function createHero() {
     parts.push(part(new THREE.CylinderGeometry(0.36, 0.36, 0.26, 22), '#17305F', { p: [s * 1.0, 0.08, 0], r: [0, 0, Math.PI / 2] }));
     parts.push(part(new THREE.CylinderGeometry(0.24, 0.28, 0.12, 22), '#DCE7F5', { p: [s * 1.17, 0.08, 0], r: [0, 0, Math.PI / 2] }));
     // Sepatu & tangan
-    parts.push(part(ball(14), '#1E4FA3', { p: [s * 0.42, -1.02, 0.12], s: [0.28, 0.2, 0.36] }));
+    parts.push(part(ball(14), look.suit, { p: [s * 0.42, -1.02, 0.12], s: [0.28, 0.2, 0.36] }));
     parts.push(part(ball(14), '#F8FBFF', { p: [s * 0.5, -0.5, 0.98], s: 0.24 }));
     // Tabung jetpack
-    parts.push(part(new THREE.CapsuleGeometry(0.24, 0.5, 6, 14), '#2563EB', { p: [s * 0.34, -0.05, -1.12] }));
+    parts.push(part(new THREE.CapsuleGeometry(0.24, 0.5, 6, 14), look.suit, { p: [s * 0.34, -0.05, -1.12] }));
     parts.push(part(new THREE.CylinderGeometry(0.17, 0.26, 0.2, 14), '#475569', { p: [s * 0.34, -0.5, -1.2], r: [0.5, 0, 0] }));
   });
   parts.push(part(ball(12), '#C81E3A', { p: [0, -0.36, 0.86], s: [0.17, 0.12, 0.08] }));
@@ -334,13 +379,17 @@ export function createHero() {
   const gun = new THREE.Group();
   gun.add(new THREE.Mesh(merge([
     part(new RoundedBoxGeometry(0.42, 0.4, 0.9, 3, 0.1), '#E8F0FB', { p: [0, 0, 0.1] }),
-    part(new THREE.CylinderGeometry(0.21, 0.25, 0.5, 18), '#1D4ED8', { p: [0, 0.02, 0.72], r: [Math.PI / 2, 0, 0] }),
+    part(new THREE.CylinderGeometry(0.21, 0.25, 0.5, 18), look.suit, { p: [0, 0.02, 0.72], r: [Math.PI / 2, 0, 0] }),
     part(new RoundedBoxGeometry(0.16, 0.14, 0.6, 2, 0.04), '#17305F', { p: [0, 0.25, 0.1] })
   ]), mat));
   const muzzleMat = new THREE.MeshBasicMaterial({ color: '#53F0E5', toneMapped: false });
   const muzzle = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.055, 10, 22), muzzleMat);
   muzzle.position.set(0, 0.02, 0.98);
   gun.add(muzzle);
+  if (dmg >= 3) { // laras samping saat Kekuatan Tembak tinggi
+    gun.add(new THREE.Mesh(merge([-1, 1].map((s) => part(new THREE.CylinderGeometry(0.1, 0.12, 0.75, 12), dmg >= 5 ? '#F5B82E' : '#94A3B8', { p: [s * 0.32, 0, 0.55], r: [Math.PI / 2, 0, 0] }))), mat));
+  }
+  gun.scale.setScalar(1 + (dmg - 1) * 0.05);
   gun.position.set(0, -0.5, 0.95);
   root.add(gun);
 
@@ -407,7 +456,7 @@ export function createMacrophage() {
 const POWER_STYLES = {
   ANTIBODY_Y: ['#0284C7', '#FDE047'], ENERGY_CELL: ['#15803D', '#86EFAC'], DOUBLE: ['#1D4ED8', '#7DD3FC'],
   SHIELD: ['#0369A1', '#53F0E5'], TURBO: ['#D97706', '#FEF08A'], HEAL: ['#DC2626', '#FFFFFF'],
-  EXTRA_LIFE: ['#DB2777', '#FEF9C3'], ROCKET: ['#B91C1C', '#FDE047'], CRYO: ['#0284C7', '#E0F2FE'], PLASMA_NOVA: ['#7E22CE', '#F0ABFC']
+  EXTRA_LIFE: ['#DB2777', '#FEF9C3'], ROCKET: ['#B91C1C', '#FDE047'], CRYO: ['#0284C7', '#E0F2FE'], PLASMA_NOVA: ['#7E22CE', '#F0ABFC'], ANTIGEN: ['#A21CAF', '#FFFFFF']
 };
 
 function iconTexture(type) {
@@ -422,7 +471,8 @@ function iconTexture(type) {
     x.stroke();
   };
   const poly = (color, pts) => { x.fillStyle = color; x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.closePath(); x.fill(); };
-  if (type === 'ANTIBODY_Y') line('#FDE047', 5, [[-8, -9], [0, 0], [8, -9]], [[0, 0], [0, 11]]);
+  if (type === 'ANTIGEN') { x.fillStyle = '#FFF'; [[0, 0, 6], [-9, -7, 3], [9, -7, 3], [-9, 7, 3], [9, 7, 3]].forEach(([a, b, r]) => { x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); }); }
+  else if (type === 'ANTIBODY_Y') line('#FDE047', 5, [[-8, -9], [0, 0], [8, -9]], [[0, 0], [0, 11]]);
   else if (type === 'ENERGY_CELL') { x.fillStyle = '#FFF'; x.fillRect(-3, -12, 6, 3); x.fillRect(-7, -9, 14, 20); x.fillStyle = '#22C55E'; x.fillRect(-5, -2, 10, 11); }
   else if (type === 'DOUBLE') { x.fillStyle = '#FFF'; x.beginPath(); x.roundRect(-11, -8, 21, 6, 3); x.roundRect(-11, 2, 21, 6, 3); x.fill(); }
   else if (type === 'SHIELD') poly('#FFFFFF', [[0, -12], [10, -7], [8, 5], [0, 12], [-8, 5], [-10, -7]]);
