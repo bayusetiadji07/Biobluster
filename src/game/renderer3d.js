@@ -315,7 +315,7 @@ export function createRenderer3D(canvas, overlay, { projectilePool, particlePool
     });
 
     const label = (text, x, y, size, fill) => {
-      octx.font = `700 ${size}px Fredoka, sans-serif`;
+      octx.font = `700 ${size}px "Bricolage Grotesque Variable", sans-serif`;
       octx.lineWidth = size * 0.26; octx.strokeStyle = '#091022';
       octx.strokeText(text, x, y); octx.fillStyle = fill; octx.fillText(text, x, y);
     };
@@ -341,7 +341,7 @@ export function createRenderer3D(canvas, overlay, { projectilePool, particlePool
       const p = project(ft.x, ft.y, 0.35 + ft.life * 0.6);
       if (p.behind) return;
       octx.globalAlpha = Math.max(0, 1 - (ft.life / ft.maxLife) ** 2);
-      octx.font = `700 ${size}px Fredoka, sans-serif`;
+      octx.font = `700 ${size}px "Bricolage Grotesque Variable", sans-serif`;
       const half = octx.measureText(ft.text).width / 2 + 8;
       label(ft.text, Math.max(half, Math.min(width - half, p.x)), Math.max(100, Math.min(height - 40, p.y)), size, ft.color);
     });
@@ -423,6 +423,7 @@ export function createRenderer3D(canvas, overlay, { projectilePool, particlePool
   function render({ game, player, playing, dead }, dt, rawDt) {
     if (playing) { time += dt; watchFps(rawDt); }
     stamp++; shadowCount = 0;
+    if (camera.view) camera.clearViewOffset();
     if (env.zoneIndex !== game.levelIndex) applyZone(game.levelIndex);
     updateCamera(dt || 0.0001, player, playing ? game.screenShake : 0, playing);
     env.update(playing ? dt : 0, time, (player.turboTimer > 0 ? 4.2 : 2.4) * (sideMix > 0.5 ? 0.5 : 1), sideMix > 0.5);
@@ -505,8 +506,63 @@ export function createRenderer3D(canvas, overlay, { projectilePool, particlePool
     return { dx: cap(b.x - a.x), dy: cap(b.z - a.z) };
   }
 
+  /* ---------- Adegan menu: tokoh terpilih di dalam zona berikutnya ---------- */
+  const menuFoes = [
+    { type: 'MUTANT_VIRUS', x: -4.6, y: 0.75, z: -1.75, s: 0.52 },
+    { type: 'BACTERIA', x: -3.1, y: -0.35, z: 1.15, s: 0.33 },
+    { type: 'VIRUS', x: -6.2, y: 0.2, z: 0.5, s: 0.42 },
+    { type: 'PARASITE', x: -8.4, y: 0.9, z: 1.9, s: 0.55 }
+  ];
+  const turn = { x: 0, y: 0 };
+  function renderMenu({ zone, pointer }, dt) {
+    time += dt; stamp++; shadowCount = 0;
+    if (env.zoneIndex !== zone) applyZone(zone);
+    env.update(dt, time, 0.55, false);
+    const portrait = camera.aspect < 1;
+    const k = 1 - Math.exp(-4 * dt);
+    turn.x += (pointer.x - turn.x) * k; turn.y += (pointer.y - turn.y) * k;
+
+    const h = hero.root, s = 0.4 * heroSize;
+    h.visible = true;
+    h.position.set(0, Math.sin(time * 1.3) * 0.05, 0);
+    h.scale.setScalar(s);
+    h.rotation.set(turn.y * 0.16, Math.PI / 2 + 0.5 - turn.x * 0.35, Math.sin(time * 0.9) * 0.05);
+    hero.shield.visible = false;
+    hero.gun.position.z = 0.95;
+    hero.muzzleMat.color.set('#53F0E5');
+    hero.mat.emissive.set('#000000');
+    hero.flames.forEach((f) => f.scale.set(1, 0.7 + Math.random() * 0.2, 1));
+    hero.flameMat.color.set('#3FC6FF').multiplyScalar(1.6);
+    heroLight.position.set(1.4, 0.9, 0.8);
+    shadow(0, 0, 0.6);
+    aim.visible = false;
+
+    menuFoes.forEach((f, i) => {
+      const v = view(f, `menu-${f.type}`, () => createEnemyModel(f.type));
+      v.root.position.set(f.x, f.y + Math.sin(time * 0.8 + i * 2) * 0.12, f.z);
+      v.root.rotation.set(0, Math.PI / 2, Math.sin(time * 0.6 + i) * 0.12);
+      v.root.scale.setScalar(f.s);
+      v.animate(time * 0.7 + i);
+    });
+    shotCore.count = shotGlow.count = bits.count = 0;
+    sweep();
+    shadows.count = shadowCount;
+    shadows.instanceMatrix.needsUpdate = true;
+
+    camera.fov = portrait ? 50 : 40;
+    camera.position.set(portrait ? 3.1 : 2.9, 0.42, 0.25);
+    camera.lookAt(0, 0.04, 0);
+    // Geser adegan ke kanan (mendatar) atau ke atas (tegak) agar tidak tertutup teks
+    camera.setViewOffset(width, height, portrait ? 0 : -width * 0.22, portrait ? height * 0.045 : 0, width, height);
+    camera.updateMatrixWorld();
+    scene.fog.near = 5; scene.fog.far = 17;
+    if (level === 2 && composer) composer.render();
+    else renderer.render(scene, camera);
+    octx.clearRect(0, 0, width, height);
+  }
+
   return {
-    render, resize, setQuality, setHero, dragDelta, project,
+    render, renderMenu, resize, setQuality, setHero, dragDelta, project,
     setCameraMode(m) { mode = m; },
     startLevel() { intro = reducedMotion ? 0 : 1.5; snap = true; },
     get stats() { return { level, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }; }
