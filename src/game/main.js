@@ -764,7 +764,7 @@ import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missio
       screens.PAUSED.classList.add('active');
       const lvl = LEVELS_DATA[game.levelIndex];
       document.getElementById('pause-missions').innerHTML = missionListHTML(lvl, game.mission);
-      document.getElementById('pause-info').textContent = `Level ${lvl.id} • ${currentHero().name} • Kesulitan ${diff().label}`;
+      document.getElementById('pause-info').textContent = `Level ${lvl.id} bersama ${currentHero().name}, tingkat ${diff().label.toLowerCase()}`;
     } else if (newState === GAME_STATES.LEVEL_COMPLETE) {
       hudLayer.classList.remove('active');
       populateLevelCompleteScreen();
@@ -1839,7 +1839,7 @@ import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missio
       COLLECT: `Antigen ${m.progress} / ${m.target}`,
       SURVIVE: `Bertahan ${Math.ceil(m.target - m.progress)} detik lagi`,
       HUNT: `Virus mutan ${m.progress} / ${m.target}`,
-      DEFEND: `Infeksi ${Math.round(game.infection)}% • Gelombang ${game.wave} / ${lvl.waves}`,
+      DEFEND: `Infeksi ${Math.round(game.infection)}%, gelombang ${game.wave} / ${lvl.waves}`,
       WAVES: `Gelombang ${game.wave} / ${lvl.waves}`
     }[m.type]}`;
     document.getElementById('hud-timer').textContent = formatTime(game.levelTime);
@@ -2248,6 +2248,9 @@ import { ESCAPE_INFECTION, EXTRA_LEVELS, MISSIONS, bonusDone, bonusTitle, missio
   }
 
   function bootGame() {
+    // Tulisan melayang di arena tidak boleh menabrak HUD, berapa pun baris HUD-nya
+    const hudHead = hudLayer.firstElementChild;
+    new ResizeObserver(() => view3d.setTopSafe(hudHead.getBoundingClientRect().bottom - hudLayer.getBoundingClientRect().top + 26)).observe(hudHead);
     hydrateIcons();
     resizeCanvas();
     syncMenuMeta();
